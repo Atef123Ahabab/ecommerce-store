@@ -19,7 +19,6 @@ const App = () => {
     <div className={isDarkMode ? "dark-theme" : ""}>
       <Router>
         <NavBar />
-        <PageTransition>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/catalog" element={<Catalog />} />
@@ -32,7 +31,6 @@ const App = () => {
           <Route path="/billing" element={<Billing />} />
           <Route path="/dealer" element={<DealerDashboard />} />
         </Routes>
-        </PageTransition>
       </Router>
     </div>
   );
