@@ -15,7 +15,7 @@ API.interceptors.request.use(
 
         // Skip attaching the token for these endpoints
         if (!isNoAuthEndpoint) {
-            const token = localStorage.getItem("drjToken");
+            const token = localStorage.getItem("drjToken") || localStorage.getItem("access");
             if (token) {
                 config.headers.Authorization = `Bearer ${token}`;
             }
@@ -38,6 +38,7 @@ API.interceptors.response.use(
         if (status === 401 || status === 403) {
             // Remove token from localStorage if it exists
             localStorage.removeItem("drjToken");
+            localStorage.removeItem("access");
 
             // Redirect the user to the login page
             window.location.href = "/login"; // Update this if your login page is different
