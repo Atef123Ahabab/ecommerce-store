@@ -114,3 +114,22 @@ class DealerAssistantTest(APITestCase):
         r = self.client.post("/api/ai/dealer-assistant/", {"query": "products under 500"}, format="json")
         self.assertEqual(r.status_code, 200)
         self.assertIn("answer", r.data)
+
+
+class Feature4ImageExtractionTest(APITestCase):
+    """Tests for save_images_for_job (feature #4 full flow)."""
+    from unittest.mock import patch
+
+    def setUp(self):
+        User = get_user_model()
+        self.admin = User.objects.create_superuser(
+            username="f4_admin", email="f4@test.com", password="pw"
+        )
+
+    @patch("ai.services.gemini_client.vision", return_value="[]")
+    @patch("pdf2image.convert_from_path", return_value=[])
+    def test_save_images_empty_pdf(self, mock_conv, mock_vision):
+        from ai.services.pdf_importer import save_images_for_job
+        # A job with no valid PDF should not crash
+        r = save_images_for_job(job_id=9999)
+        self.assertIsInstance(r, list)

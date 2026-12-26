@@ -7,6 +7,11 @@ const aiClient = axios.create({
 });
 
 export const ai = {
+  ocr: (file) => {
+    const form = new FormData();
+    form.append("file", file);
+    return aiClient.post("ocr/", form, { headers: { "Content-Type": "multipart/form-data" } }).then(r => r.data);
+  },
   chat: (message, session_id = "default", history = []) =>
     aiClient.post("chat/", { message, session_id, history }).then(r => r.data),
   search: (q, limit = 12) =>

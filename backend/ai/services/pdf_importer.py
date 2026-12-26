@@ -221,3 +221,91 @@ def extract_page_images(pdf_path, job_id):
         return results
     except Exception as e:
         return [{"error": str(e)}]
+
+
+def save_images_for_job(job_id, dpi=200):
+    """
+    Full flow for feature #4:
+      1. Render each page of the ImportJob's PDF
+      2. Use Gemini Vision to find image bounding boxes per page
+      3. Crop each detected box -> upload to Cloudinary
+      4. Attach the returned URL to the matching ImportProduct.image_url
+
+    Returns: list of {page, sku, image_url} or {error}
+    """
+    import json, os, re, tempfile
+    from django.core.files.base import ContentFile
+    from ai.models import ImportJob, ImportProduct
+
+    try:
+        from pdf2image import convert_from_path
+        from PIL import Image
+        from ai.services import gemini_client
+        import cloudinary.uploader as cloud_uploader
+    except Exception as e:
+        return [{"error": f"dependency missing: {e}"}]
+
+    job = ImportJob.objects.get(pk=job_id)
+    pdf_path = job.file.path
+    pages = convert_from_path(pdf_path, dpi=dpi)
+
+    results = []
+    for page_num, page_img in enumerate(pages, start=1):
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".png") as tmp:
+            page_img.save(tmp, format="PNG")
+            page_path = tmp.name
+
+        try:
+            prompt = (
+                "Analyse this PDF page. For each product image you see, "
+                "return JSON list of objects: "
+                '{ "sku": "<product SKU if visible>", '
+                '"bbox": [x_min, y_min, x_max, y_max] (normalized 0-1) }. '
+                "If no product images, return []. Return JSON only."
+            )
+            raw = gemini_client.vision(prompt, page_path)
+
+            # Extract JSON (strip code fences)
+            m = re.search(r"\[.*\]", raw, re.S)
+            boxes = json.loads(m.group(0)) if m else []
+
+            for b in boxes:
+                bbox = b.get("bbox") or []
+                if len(bbox) != 4:
+                    continue
+                w, h = page_img.size
+                x0, y0, x1, y1 = (int(bbox[0] * w), int(bbox[1] * h),
+                                  int(bbox[2] * w), int(bbox[3] * h))
+                cropped = page_img.crop((x0, y0, x1, y1))
+                with tempfile.NamedTemporaryFile(delete=False, suffix=".png") as crop_tmp:
+                    cropped.save(crop_tmp, format="PNG")
+                    crop_path = crop_tmp.name
+
+                try:
+                    upload = cloud_uploader.upload(
+                        crop_path,
+                        folder=f"luxmate/ai_import/{job_id}",
+                        resource_type="image",
+                    )
+                    image_url = upload.get("secure_url", "")
+                finally:
+                    try: os.unlink(crop_path)
+                    except Exception: pass
+
+                # Attach to matching ImportProduct (by SKU or page)
+                sku = b.get("sku", "")
+                ip = None
+                if sku:
+                    ip = ImportProduct.objects.filter(job=job, raw__sku=sku).first()
+                if not ip:
+                    ip = ImportProduct.objects.filter(job=job, page_number=page_num).first()
+                if ip:
+                    ip.image_url = image_url
+                    ip.save(update_fields=["image_url"])
+
+                results.append({"page": page_num, "sku": sku, "image_url": image_url})
+        finally:
+            try: os.unlink(page_path)
+            except Exception: pass
+
+    return results
