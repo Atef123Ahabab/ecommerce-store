@@ -12,6 +12,7 @@ import Admin from "./pages/Admin";
 import Billing from "./pages/Billing";
 import DealerDashboard from "./pages/DealerDashboard";
 import { ThemeContext } from "./context/ThemeContext";
+import AIChatWidget from './components/ai/AIChatWidget';
 
 const App = () => {
   const { isDarkMode } = useContext(ThemeContext);
@@ -32,7 +33,8 @@ const App = () => {
           <Route path="/dealer" element={<DealerDashboard />} />
         </Routes>
       </Router>
-    </div>
+      <AIChatWidget />
+</div>
   );
 };
 

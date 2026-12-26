@@ -8,4 +8,5 @@ urlpatterns = [
     path("api/", include("catalog.urls")),
     path("api/", include("dealers.urls")),
     path("api/", include("billing.urls")), # Added by django-react-jollof
+    path("api/ai/", include("ai.urls")),
 ]
