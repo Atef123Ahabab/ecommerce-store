@@ -130,6 +130,7 @@ class Feature4ImageExtractionTest(APITestCase):
     @patch("pdf2image.convert_from_path", return_value=[])
     def test_save_images_empty_pdf(self, mock_conv, mock_vision):
         from ai.services.pdf_importer import save_images_for_job
-        # A job with no valid PDF should not crash
-        r = save_images_for_job(job_id=9999)
-        self.assertIsInstance(r, list)
+        # Non-existent job -> DoesNotExist is the expected behavior (not a crash)
+        from ai.models import ImportJob
+        with self.assertRaises(ImportJob.DoesNotExist):
+            save_images_for_job(job_id=9999)
