@@ -23,3 +23,7 @@ urlpatterns += [
     _p("extract-specs/", _v.ExtractSpecsView.as_view(), name="ai-extract-specs"),
     _p("warranty/", _v.WarrantyView.as_view(), name="ai-warranty"),
 ]
+
+from django.urls import path as _p
+from ai.views import gap2 as _v
+urlpatterns += [_p("dealer-assistant/", _v.DealerAssistantView.as_view(), name="ai-dealer-assistant")]

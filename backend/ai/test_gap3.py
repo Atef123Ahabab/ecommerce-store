@@ -106,3 +106,11 @@ class Gap3ExtraTests(APITestCase):
     def test_ocr_requires_admin(self):
         r = self.client.post("/api/ai/ocr/", {}, format="json")
         self.assertIn(r.status_code, (401, 403))
+
+
+class DealerAssistantTest(APITestCase):
+    @patch("ai.services.gemini_client.chat", return_value="Mocked dealer answer")
+    def test_dealer_assistant(self, mock):
+        r = self.client.post("/api/ai/dealer-assistant/", {"query": "products under 500"}, format="json")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("answer", r.data)

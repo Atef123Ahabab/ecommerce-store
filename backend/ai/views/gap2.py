@@ -335,3 +335,35 @@ class WarrantyView(APIView):
             return Response({"eligible_answer": answer})
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class DealerAssistantView(APIView):
+    """POST /api/ai/dealer-assistant/ — dealer-aware Q&A over products."""
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        try:
+            from ai.services import gemini_client
+            from catalog.models import Product
+
+            query = request.data.get("query", "")
+            if not query:
+                return Response({"error": "query required"}, status=status.HTTP_400_BAD_REQUEST)
+
+            prods = Product.objects.filter(status="APPROVED")[:50]
+            lines = []
+            for p in prods:
+                v = p.variants.first()
+                price = getattr(v, "price", None) or getattr(v, "dealer_price", None) or 0
+                warranty = getattr(p, "warranty", "") or ""
+                lines.append(f"- {p.name} | price={price} | warranty={warranty}")
+
+            prompt = (
+                "You are Luxmate's dealer assistant. Answer ONLY from the catalogue below. "
+                "If nothing matches, say 'no matching products'.\n\n"
+                "CATALOGUE:\n" + "\n".join(lines) + "\n\n"
+                f"DEALER QUERY: {query}"
+            )
+            return Response({"answer": gemini_client.chat(prompt)})
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
