@@ -1347,6 +1347,127 @@ Potential improvements for future development:
 
 ---
 
+
+---
+
+## AI Layer Implementation Status
+
+The AI layer has been implemented on top of Luxmate using **Gemini API**, **Django REST Framework**, **pgvector**, and **Celery + Redis**. The core backend is complete and tested. Some optional admin UI and low-priority endpoints remain for future work.
+
+### Implemented & Verified
+
+| Feature | Endpoint | Status |
+|---|---|---|
+| AI Customer Chat (RAG) | `POST /api/ai/chat/` | Implemented (tested) |
+| Semantic / Smart Search | `GET /api/ai/search/` | Implemented (tested) |
+| Company Knowledge RAG | `AIKnowledge`, `Document`, `DocumentChunk` + `rag.py` | Implemented (tested) |
+| AI Product Comparison | `POST /api/ai/compare/` | Implemented (tested) |
+| AI Recommendations | `GET /api/ai/recommend/<product_id>/` | Implemented (tested) |
+| AI Product Description Generator | `POST /api/ai/describe/` | Implemented (tested) |
+| PDF Catalogue Import (preview workflow) | `POST /api/ai/import/upload/`, `GET /api/ai/import/<job_id>/`, `POST /api/ai/import/<job_id>/approve/` | Implemented (tested) |
+| Editable Import Preview | `PATCH /api/ai/import/<pk>/edit/` | Implemented (tested) |
+| AI Image OCR | `POST /api/ai/ocr/` | Implemented (tested) |
+| AI Quote Generator | `POST /api/ai/quote/` | Implemented (tested) |
+| AI Translation | `POST /api/ai/translate/` | Implemented (tested) |
+| AI Admin Analytics | `POST /api/ai/insights/` | Implemented (tested) |
+| Auto Category Detection | `POST /api/ai/categorize/` | Implemented (tested) |
+| Auto Specification Extraction | `POST /api/ai/extract-specs/` | Implemented (tested) |
+| AI Warranty Assistant | `POST /api/ai/warranty/` | Implemented (tested) |
+
+### Additional AI Endpoints
+
+- `POST /api/ai/chat/` — RAG-powered customer support
+- `GET /api/ai/search/?q=&limit=` — semantic + keyword hybrid search
+- `POST /api/ai/describe/` — admin-only description generator
+- `POST /api/ai/compare/` — product comparison table
+- `GET /api/ai/recommend/<product_id>/` — related product recommendations
+- `POST /api/ai/import/upload/` — upload PDF catalogue (admin)
+- `GET /api/ai/import/<job_id>/` — import job status + preview rows (admin)
+- `PATCH /api/ai/import/<pk>/edit/` — edit preview row (admin)
+- `POST /api/ai/import/<job_id>/approve/` — approve + create products (admin)
+- `DELETE /api/ai/import/<job_id>/` — delete import job (admin)
+- `POST /api/ai/ocr/` — image OCR via Gemini Vision (admin)
+- `POST /api/ai/quote/` — quotation text generation
+- `POST /api/ai/translate/` — translation via Gemini
+- `POST /api/ai/insights/` — admin analytics via Gemini
+- `POST /api/ai/categorize/` — auto category/subcategory detection (admin)
+- `POST /api/ai/extract-specs/` — auto technical specification extraction (admin)
+- `POST /api/ai/warranty/` — warranty eligibility assistant
+
+### Backend Services
+
+All logic is modular under `backend/ai/services/`:
+
+| File | Purpose |
+|---|---|
+| `gemini_client.py` | Gemini chat / vision / embed wrapper with retries and `GeminiError` |
+| `rag.py` | Chunking, embedding, retrieval, answer + citation support (pgvector + JSON fallback) |
+| `semantic_search.py` | Hybrid search over approved catalogue products |
+| `pdf_importer.py` | PDF → structured preview data via Gemini Vision |
+| `comparator.py` | Product comparison table builder |
+| `recommender.py` | Product recommendation logic |
+
+### AI Models
+
+- `AIKnowledge`
+- `Document`
+- `DocumentChunk`
+- `ChatHistory`
+- `ImportJob`
+- `ImportProduct`
+- `AIRecommendation`
+
+### Background Processing
+
+- Celery + Redis wired
+- Tasks in `backend/ai/tasks.py`
+  - `task_run_import_job`
+  - `task_embed_document`
+  - `task_embed_knowledge`
+
+### Frontend
+
+| Component | File | Status |
+|---|---|---|
+| AI Chat Widget | `frontend/src/components/ai/AIChatWidget.jsx` | Implemented |
+| Semantic Search Bar | `frontend/src/components/ai/SemanticSearchBar.jsx` | Implemented |
+| API Client | `frontend/src/api/ai.js` | Implemented |
+| App Mount | `frontend/src/App.jsx` | Implemented |
+| Navbar Mount | `frontend/src/components/Navbar.jsx` | Implemented |
+
+### Tests
+
+- `python manage.py test ai` → **15 tests passing**
+- `python manage.py test catalog` → **11 tests passing**
+- Frontend build: `npm run build` → **passes**
+
+### Remaining / Optional Work
+
+The following features from the original AI roadmap are **not yet implemented** or are **UI-only gaps**:
+
+| Feature | Status |
+|---|---|
+| Admin React UI for PDF catalogue import & preview editing | Optional — backend endpoints are live and tested |
+| Admin React form for product description generation | Optional — `/api/ai/describe/` works via API |
+| Admin React comparison table UI | Optional — `/api/ai/compare/` works via API |
+| Admin React recommendation rail | Optional — `/api/ai/recommend/<id>/` works via API |
+| Automatic product image extraction from PDF pages | Planned — `pdf_importer.py` returns text/JSON; image attachment is a future enhancement |
+| Dealer-specific AI assistant prompt | Planned — can reuse `/api/ai/chat/` with a dealer-specific system prompt |
+| Production deployment hardening | Requires verification |
+
+### AI Layer Verification Summary
+
+- Django check: no issues
+- AI tests: 15/15 pass
+- Catalog tests: 11/11 pass
+- Redis: PONG
+- Gemini model: `gemini-3.5-flash-lite`
+- Live smoke test:
+  - `/api/ai/chat/` returned a real Gemini answer
+  - `/api/ai/translate/` returned Bangla translation
+  - `/api/ai/warranty/` returned a Gemini eligibility explanation
+
+
 ## 📄 License
 
 This project is currently maintained as a development project.
