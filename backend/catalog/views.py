@@ -169,6 +169,16 @@ class UploadDatasheetView(APIView):
 
 class WishlistView(generics.ListCreateAPIView):
     serializer_class = WishlistSerializer
+
+    def create(self, request, *args, **kwargs):
+        from django.db import IntegrityError
+        try:
+            return super().create(request, *args, **kwargs)
+        except IntegrityError:
+            return Response(
+                {"error": "This product is already in your wishlist."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
@@ -190,6 +200,16 @@ class WishlistDeleteView(generics.DestroyAPIView):
 
 class ReviewListCreateView(generics.ListCreateAPIView):
     serializer_class = ReviewSerializer
+
+    def create(self, request, *args, **kwargs):
+        from django.db import IntegrityError
+        try:
+            return super().create(request, *args, **kwargs)
+        except IntegrityError:
+            return Response(
+                {"error": "You have already reviewed this product."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
     def get_queryset(self):

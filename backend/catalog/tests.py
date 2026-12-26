@@ -110,3 +110,35 @@ class CatalogTests(APITestCase):
         self.assertEqual(r.status_code, status.HTTP_200_OK)
         lighting = next(c for c in r.data if c["name"] == "Lighting")
         self.assertGreaterEqual(len(lighting["children"]), 1)
+
+
+class DuplicateWishlistReviewTests(APITestCase):
+    """Verify duplicate wishlist/review returns 400, not 500."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        from catalog.models import Category, Product
+        User = get_user_model()
+        self.user = User.objects.create_user(username="dupe_user", email="dupe@test.com", password="pw")
+        self.client.force_authenticate(user=self.user)
+        cat, _ = Category.objects.get_or_create(slug="testcat2", defaults={"name": "TestCat2"})
+        self.product = Product.objects.create(
+            name="Test Product", slug="test-product",
+            category=cat, status="APPROVED",
+        )
+
+    def test_duplicate_wishlist_returns_400(self):
+        payload = {"product": self.product.id}
+        r1 = self.client.post("/api/catalog/wishlist/", payload, format="json")
+        self.assertIn(r1.status_code, (200, 201))
+        r2 = self.client.post("/api/catalog/wishlist/", payload, format="json")
+        self.assertEqual(r2.status_code, 400)
+        self.assertIn("error", r2.data)
+
+    def test_duplicate_review_returns_400(self):
+        url = f"/api/catalog/products/{self.product.id}/reviews/"
+        payload = {"rating": 5, "title": "Great", "description": "Works well"}
+        r1 = self.client.post(url, payload, format="json")
+        self.assertIn(r1.status_code, (200, 201))
+        r2 = self.client.post(url, payload, format="json")
+        self.assertEqual(r2.status_code, 400)
