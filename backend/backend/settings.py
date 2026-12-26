@@ -191,3 +191,34 @@ STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
     'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
 }
+
+
+# ── Production DB via DATABASE_URL (Render/Heroku convention) ──
+import os as _os
+if _os.getenv("DATABASE_URL"):
+    DATABASES["default"] = dj_database_url.config(
+        default=_os.getenv("DATABASE_URL"),
+        conn_max_age=600,
+        ssl_require=True,
+    )
+
+
+# ── Static files (whitenoise serves them without a separate web server) ──
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+
+
+# ── Production DB via DATABASE_URL ──
+import os as _os
+if _os.getenv("DATABASE_URL"):
+    DATABASES["default"] = dj_database_url.config(
+        default=_os.getenv("DATABASE_URL"), conn_max_age=600, ssl_require=True,
+    )
+
+CORS_ALLOWED_ORIGINS = [o.strip() for o in _os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if o.strip()]
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in _os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
+
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
