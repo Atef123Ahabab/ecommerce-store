@@ -1230,8 +1230,8 @@ The following table separates the documented project functionality from features
 | PostgreSQL production configuration | Configuration-ready |
 | Tenant-aware moderation | Planned — `ModerateProductView` currently checks the user's role but does not verify organization ownership or tenant boundaries. |
 | Server-side logout endpoint (`POST /api/logout/`) | Planned — logout is currently client-side through `clearSession` in `auth.js`. |
-| Duplicate review error handling | Planned — duplicate reviews can currently trigger a database integrity error and return HTTP 500 instead of HTTP 400. |
-| Duplicate wishlist error handling | Planned — duplicate wishlist additions can currently trigger a database integrity error and return HTTP 500. |
+| Duplicate review error handling | ✅ Implemented — duplicate reviews now return HTTP 400 with `{"error": ...}`. |
+| Duplicate wishlist error handling | ✅ Implemented — duplicate wishlist additions now return HTTP 400 with `{"error": ...}`. |
 | Product image validation and image-count limits | Planned — current validation relies on client-provided `content_type`, invalid files can cause HTTP 500, and no 1–5 image cap is enforced. |
 | Product catalogue duplicate-result query fix | Planned — price filtering and sorting can return duplicate products when products have multiple variants. |
 | Automated tests for imports, dealer approval, reviews, and wishlist endpoints | Planned — these areas are currently untested. |
