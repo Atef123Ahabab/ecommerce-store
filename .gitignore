@@ -1,0 +1,27 @@
+# ---- Python / Django ----
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.log
+.venv/
+venv/
+env/
+backend/.env
+backend/.env.*
+backend/staticfiles/
+backend/media/
+
+# ---- Node / Vite ----
+node_modules/
+frontend/.env
+frontend/.env.*
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+yarn-error.log*
+
+# ---- OS / IDE ----
+.DS_Store
+.idea/
+.vscode/
+*.swp
