@@ -146,3 +146,192 @@ class ImportApproveView(APIView):
         job.status = "SAVED"
         job.save()
         return Response({"created": created, "errors": errors})
+
+
+# ============================================================
+# ADDITIONAL AI VIEWS (OCR, Quote, Translate, Insights,
+# Categorize, Extract Specs, Warranty)
+# ============================================================
+
+class OCRView(APIView):
+    """POST /api/ai/ocr/ — image → JSON via Gemini Vision."""
+    permission_classes = [IsAdminUser]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request):
+        try:
+            import tempfile, os
+            from ai.services import gemini_client
+
+            file_obj = request.FILES.get("file")
+            if not file_obj:
+                return Response({"error": "file required"}, status=status.HTTP_400_BAD_REQUEST)
+
+            suffix = os.path.splitext(file_obj.name)[1] or ".jpg"
+            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+                for chunk in file_obj.chunks():
+                    tmp.write(chunk)
+                tmp_path = tmp.name
+
+            try:
+                prompt = "Extract all text and specifications as JSON: {model, voltage, wattage, brand, barcode, price, specs:[{name,value}]}"
+                raw = gemini_client.vision(prompt, tmp_path)
+            finally:
+                try: os.unlink(tmp_path)
+                except Exception: pass
+
+            return Response({"raw": raw})
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class QuoteView(APIView):
+    """POST /api/ai/quote/ — {items:[{product_id,qty}]} → quote text."""
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        try:
+            from ai.services import gemini_client
+            from catalog.models import Product
+
+            items = request.data.get("items", [])
+            if not items:
+                return Response({"error": "items required"}, status=status.HTTP_400_BAD_REQUEST)
+
+            lines = []
+            total = 0.0
+            for it in items:
+                pid = it.get("product_id")
+                qty = int(it.get("qty", 1))
+                p = Product.objects.filter(pk=pid).first()
+                if not p:
+                    continue
+                v = p.variants.first()
+                price = float(getattr(v, "price", 0) or 0) if v else 0.0
+                subtotal = price * qty
+                total += subtotal
+                lines.append(f"- {p.name} x {qty} @ {price} = {subtotal}")
+
+            if not lines:
+                return Response({"error": "no valid products"}, status=status.HTTP_400_BAD_REQUEST)
+
+            prompt = "Write a professional B2B quotation summary for these line items:\n" + "\n".join(lines) + f"\nTotal: {total}"
+            body = gemini_client.chat(prompt)
+
+            return Response({
+                "items": lines,
+                "total": total,
+                "quotation_text": body,
+            })
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class TranslateView(APIView):
+    """POST /api/ai/translate/ — {text, lang} → translated text."""
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        try:
+            from ai.services import gemini_client
+
+            text = request.data.get("text", "")
+            lang = request.data.get("lang", "bn")
+            if not text:
+                return Response({"error": "text required"}, status=status.HTTP_400_BAD_REQUEST)
+
+            prompt = f"Translate the following to language code '{lang}'. Return ONLY the translation.\n\n{text}"
+            translated = gemini_client.chat(prompt)
+            return Response({"translated": translated, "lang": lang})
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class InsightsView(APIView):
+    """POST /api/ai/insights/ — {query} → aggregate stats + Gemini interpretation."""
+    permission_classes = [IsAdminUser]
+
+    def post(self, request):
+        try:
+            from ai.services import gemini_client
+            from catalog.models import Product, Category
+            from django.db.models import Count
+
+            query = request.data.get("query", "Give me a store summary")
+            total_products = Product.objects.count()
+            total_cats = Category.objects.count()
+            approved = Product.objects.filter(status="APPROVED").count()
+            pending = Product.objects.filter(status="PENDING").count()
+
+            stats = {
+                "total_products": total_products,
+                "total_categories": total_cats,
+                "approved": approved,
+                "pending_moderation": pending,
+            }
+            prompt = f"Store stats: {stats}\nQuestion: {query}\nGive a short analytical answer."
+            answer = gemini_client.chat(prompt)
+            return Response({"stats": stats, "insight": answer})
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class CategorizeView(APIView):
+    """POST /api/ai/categorize/ — {text} → {category, subcategory}."""
+    permission_classes = [IsAdminUser]
+
+    def post(self, request):
+        try:
+            from ai.services import gemini_client
+
+            text = request.data.get("text", "")
+            if not text:
+                return Response({"error": "text required"}, status=status.HTTP_400_BAD_REQUEST)
+
+            prompt = f"Given this product text, return JSON: {{\"category\": \"...\", \"subcategory\": \"...\"}}\n\n{text}"
+            raw = gemini_client.chat(prompt)
+            return Response({"raw": raw})
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ExtractSpecsView(APIView):
+    """POST /api/ai/extract-specs/ — {text} → list of {name,value}."""
+    permission_classes = [IsAdminUser]
+
+    def post(self, request):
+        try:
+            from ai.services import gemini_client
+
+            text = request.data.get("text", "")
+            if not text:
+                return Response({"error": "text required"}, status=status.HTTP_400_BAD_REQUEST)
+
+            prompt = f"Extract specifications as JSON array [{{\"name\":\"...\",\"value\":\"...\"}}]\n\n{text}"
+            raw = gemini_client.chat(prompt)
+            return Response({"raw": raw})
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class WarrantyView(APIView):
+    """POST /api/ai/warranty/ — eligibility check."""
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        try:
+            from ai.services import gemini_client
+            from catalog.models import Product
+
+            product_id = request.data.get("product_id")
+            order_date = request.data.get("order_date", "")
+            issue = request.data.get("issue", "")
+
+            product = Product.objects.filter(pk=product_id).first() if product_id else None
+            warranty = getattr(product, "warranty", "unknown") if product else "unknown"
+
+            prompt = f"Product warranty: {warranty}. Order date: {order_date}. Issue: {issue}. Is the customer eligible for a warranty claim? Answer briefly."
+            answer = gemini_client.chat(prompt)
+            return Response({"eligible_answer": answer})
+        except Exception as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)

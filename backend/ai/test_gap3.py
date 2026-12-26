@@ -59,3 +59,50 @@ class Gap3Tests(APITestCase):
         with patch("ai.services.gemini_client.chat", return_value="Mock desc"):
             res2 = self.client.post("/api/ai/describe/", {"name": "Bulb"}, format="json")
             self.assertEqual(res2.status_code, 200)
+
+
+class Gap3ExtraTests(APITestCase):
+    """Tests for the 7 added endpoints (OCR, Quote, Translate, Insights, Categorize, ExtractSpecs, Warranty)."""
+
+    def setUp(self):
+        User = get_user_model()
+        self.admin = User.objects.create_superuser(
+            username="gap3_admin2", email="a2@test.com", password="pw"
+        )
+
+    @patch("ai.services.gemini_client.chat", return_value="Mocked translation")
+    def test_translate(self, mock):
+        r = self.client.post("/api/ai/translate/", {"text": "Hello", "lang": "bn"}, format="json")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("translated", r.data)
+
+    @patch("ai.services.gemini_client.chat", return_value="Mocked quote")
+    def test_quote_empty(self, mock):
+        r = self.client.post("/api/ai/quote/", {"items": []}, format="json")
+        self.assertEqual(r.status_code, 400)
+
+    @patch("ai.services.gemini_client.chat", return_value="Mocked answer")
+    def test_warranty(self, mock):
+        r = self.client.post("/api/ai/warranty/", {"product_id": 1, "order_date": "2025-01-01", "issue": "dead"}, format="json")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("eligible_answer", r.data)
+
+    def test_insights_requires_admin(self):
+        r = self.client.post("/api/ai/insights/", {"query": "x"}, format="json")
+        self.assertIn(r.status_code, (401, 403))
+
+    @patch("ai.services.gemini_client.chat", return_value='{"category":"x","subcategory":"y"}')
+    def test_categorize_admin(self, mock):
+        self.client.force_authenticate(user=self.admin)
+        r = self.client.post("/api/ai/categorize/", {"text": "LED bulb 12W"}, format="json")
+        self.assertEqual(r.status_code, 200)
+
+    @patch("ai.services.gemini_client.chat", return_value='[{"name":"voltage","value":"220V"}]')
+    def test_extract_specs_admin(self, mock):
+        self.client.force_authenticate(user=self.admin)
+        r = self.client.post("/api/ai/extract-specs/", {"text": "220V bulb"}, format="json")
+        self.assertEqual(r.status_code, 200)
+
+    def test_ocr_requires_admin(self):
+        r = self.client.post("/api/ai/ocr/", {}, format="json")
+        self.assertIn(r.status_code, (401, 403))
