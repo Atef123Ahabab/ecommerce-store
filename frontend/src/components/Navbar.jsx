@@ -13,6 +13,7 @@ import { getRole, isDealerRole } from "../api/auth";
 import { SearchBar } from "./SearchBar";
 import { MegaMenu } from "./MegaMenu";
 import { tokens } from "../theme/tokens";
+import SemanticSearchBar from './ai/SemanticSearchBar';
 
 const NAV_ITEMS = [
   { label: "Home", to: "/" },
@@ -118,7 +119,8 @@ const NavBar = () => {
           </IconButton>
         </Toolbar>
       </Container>
-    </AppBar>
+      <SemanticSearchBar />
+</AppBar>
     <MegaMenu anchor={megaOpen} open={Boolean(megaOpen)} onClose={() => setMegaOpen(null)} />
     </>
   );
