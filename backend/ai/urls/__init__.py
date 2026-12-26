@@ -1,6 +1,6 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from . import views
+from ai import views  # split: resolve to ai.views package
 
 app_name = "ai"
 
@@ -19,4 +19,4 @@ urlpatterns = [
     path("embed/", views.EmbeddingTestView.as_view(), name="embed-test"),
 ]
 from django.urls import include, path
-urlpatterns += [path('', include('ai.gap2_urls'))]
+urlpatterns += [path('', include('ai.urls.gap2'))]

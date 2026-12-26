@@ -1,5 +1,5 @@
 from django.urls import path
-from ai import gap2_views as v
+from ai.views import gap2 as v
 
 urlpatterns = [
     path("describe/", v.DescribeProductView.as_view(), name="ai-describe"),
