@@ -196,3 +196,28 @@ def run_import_job(job_id: int) -> int:
         except Exception:
             pass
         return 0
+
+def extract_page_images(pdf_path, job_id):
+    """Render each PDF page as image, ask Gemini Vision to identify image URLs.
+    Currently a scaffold — full implementation requires downloading and saving."""
+    try:
+        from pdf2image import convert_from_path
+        from ai.services import gemini_client
+        import tempfile, os
+
+        images = convert_from_path(pdf_path, dpi=150, first_page=1, last_page=10)
+        results = []
+        for idx, img in enumerate(images, start=1):
+            with tempfile.NamedTemporaryFile(delete=False, suffix=".png") as tmp:
+                img.save(tmp, format="PNG")
+                tmp_path = tmp.name
+            try:
+                prompt = "Identify any product images on this page and describe what SKU they belong to. Return JSON."
+                raw = gemini_client.vision(prompt, tmp_path)
+                results.append({"page": idx, "raw": raw})
+            finally:
+                try: os.unlink(tmp_path)
+                except Exception: pass
+        return results
+    except Exception as e:
+        return [{"error": str(e)}]
