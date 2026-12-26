@@ -25,3 +25,7 @@ yarn-error.log*
 .idea/
 .vscode/
 *.swp
+
+backend/.venv/
+backend/staticfiles/
+.env
