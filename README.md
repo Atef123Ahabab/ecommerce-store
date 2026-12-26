@@ -9,6 +9,9 @@
   <img src="https://img.shields.io/badge/PostgreSQL-Ready-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
   <img src="https://img.shields.io/badge/Cloudinary-Media-3448C5?style=for-the-badge&logo=cloudinary&logoColor=white" alt="Cloudinary" />
   <img src="https://img.shields.io/badge/Stripe-Payments-635BFF?style=for-the-badge&logo=stripe&logoColor=white" alt="Stripe" />
+  <img src="https://img.shields.io/badge/Gemini-AI-4285F4?style=for-the-badge&logo=google&logoColor=white" alt="Gemini" />
+  <img src="https://img.shields.io/badge/Redis-Celery-DC382D?style=for-the-badge&logo=redis&logoColor=white" alt="Celery" />
+  <img src="https://img.shields.io/badge/pgvector-Vector-336791?style=for-the-badge&logo=postgresql&logoColor=white" alt="pgvector" />
 </p>
 
 <p align="center">
@@ -45,7 +48,8 @@ It provides a centralised product catalogue with category management, product va
 18. Implemented vs. Planned
 19. Deployment
 20. Future Improvements
-21. License
+21. AI Layer Implementation Status
+22. License
 
 ---
 
@@ -402,6 +406,32 @@ ecommerce-store/
 │   │   ├── views.py
 │   │   └── urls.py
 │   │
+│   ├── ai/
+│   │   ├── models.py
+│   │   ├── serializers.py
+│   │   ├── admin.py
+│   │   ├── prompts.py
+│   │   ├── tasks.py
+│   │   ├── tests.py
+│   │   ├── test_gap3.py
+│   │   ├── migrations/
+│   │   ├── views/
+│   │   │   ├── __init__.py
+│   │   │   ├── chat.py
+│   │   │   ├── search.py
+│   │   │   ├── gap2.py
+│   │   │   └── viewsets.py
+│   │   ├── urls/
+│   │   │   ├── __init__.py
+│   │   │   └── gap2.py
+│   │   └── services/
+│   │       ├── gemini_client.py
+│   │       ├── rag.py
+│   │       ├── semantic_search.py
+│   │       ├── pdf_importer.py
+│   │       ├── comparator.py
+│   │       └── recommender.py
+│   │
 │   └── products/
 │       └── # Legacy application (routes commented out — superseded by catalog)
 │
@@ -417,7 +447,8 @@ ecommerce-store/
 │       │
 │       ├── api/
 │       │   ├── catalog.js
-│       │   └── auth.js
+│       │   ├── auth.js
+│       │   └── ai.js
 │       │
 │       ├── theme/
 │       │   ├── tokens.js
