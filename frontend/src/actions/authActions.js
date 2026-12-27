@@ -10,17 +10,22 @@ import API from "../services/api";
 export const login = async (username, password, login) => {
     try {
         const { data } = await API.post("login/", { username, password });
-        const { access } = data;
+        const { access, role, username: uname } = data;
 
         // Save token to localStorage
         localStorage.setItem("drjToken", access);
+        if (role) localStorage.setItem("role", role);
+        if (uname) localStorage.setItem("username", uname);
 
         // Call login function to update auth state
         login();
 
         return { success: true, message: "Login successful!" };
     } catch (error) {
-        return { success: false, message: "Invalid credentials" };
+        const status = error?.response?.status;
+        const detail = error?.response?.data?.error || error?.response?.data?.detail || error?.message;
+        console.error("Login failed:", status, detail, error);
+        return { success: false, message: detail ? `${detail} (${status ?? "network"})` : "Invalid credentials" };
     }
 };
 

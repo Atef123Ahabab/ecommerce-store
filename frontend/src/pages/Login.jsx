@@ -38,7 +38,12 @@ const Login = () => {
         // Handle login result
         if (result.success) {
             enqueueSnackbar(result.message, { variant: "success" });
+            const role = localStorage.getItem("role");
+        if (["ADMIN", "DEALER", "DISTRIBUTOR", "SALES_REP"].includes(role)) {
+            navigate("/dealer");
+        } else {
             navigate("/profile");
+        }
         } else {
             enqueueSnackbar(result.message, { variant: "error" });
             setErrorMessage(result.message); // Display the error message
