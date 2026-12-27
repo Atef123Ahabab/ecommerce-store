@@ -29,3 +29,7 @@ yarn-error.log*
 backend/.venv/
 backend/staticfiles/
 .env
+
+# allow catalogue images specifically
+!backend/media/catalogue/
+!backend/media/catalogue/**
