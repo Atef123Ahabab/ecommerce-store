@@ -1,4 +1,5 @@
-import React from "react";
+import API from "../services/api";
+import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Box, Typography, Grid, Paper } from "@mui/material";
 import { ERP_ROLES } from "../config/erpRoles";
@@ -37,6 +38,10 @@ const KPIS = {
 };
 
 export default function ErpDashboard({ type: propType }) {
+  const [live, setLive] = useState(null);
+  useEffect(() => {
+    API.get("erp/summary/").then((r) => setLive(r.data)).catch(() => {});
+  }, []);
   const { type } = useParams();
   const dashboardType = propType || type || "executive";
   const kpis = KPIS[dashboardType] || KPIS.executive;
@@ -47,7 +52,7 @@ export default function ErpDashboard({ type: propType }) {
         Luxmate {dashboardType.toUpperCase()} Dashboard
       </Typography>
       <Typography variant="body2" sx={{ color: "#9ca3af", mb: 4 }}>
-        Role-based ERP module view
+        Role-based ERP module view {live && `— Role: ${live.role}`}
       </Typography>
 
       <Grid container spacing={3}>
