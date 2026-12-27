@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Box, Menu, Typography, Grid, Stack } from "@mui/material";
+import { Menu, Typography, Grid, Stack } from "@mui/material";
 import { fetchCategories } from "../api/catalog";
 import { tokens } from "../theme/tokens";
 

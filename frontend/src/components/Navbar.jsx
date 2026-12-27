@@ -1,8 +1,8 @@
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   AppBar, Toolbar, Typography, Button, Box, Container, IconButton,
-  Menu, MenuItem, InputBase, Paper, Stack, Chip,
+  Stack, Chip,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import MenuIcon from "@mui/icons-material/Menu";

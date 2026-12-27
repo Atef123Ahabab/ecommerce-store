@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Drawer, Box, Typography, IconButton, Stack, Table, TableBody, TableRow, TableCell } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import { fetchProduct } from "../api/catalog";
-import { tokens } from "../theme/tokens";
 
 export const CompareDrawer = ({ open, onClose, slugs }) => {
   const [items, setItems] = useState([]);
