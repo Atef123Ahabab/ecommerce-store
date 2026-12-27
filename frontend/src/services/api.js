@@ -36,12 +36,17 @@ API.interceptors.response.use(
         const status = error.response?.status;
 
         if (status === 401 || status === 403) {
-            // Remove token from localStorage if it exists
-            localStorage.removeItem("drjToken");
-            localStorage.removeItem("access");
+            // Only clear token and redirect if the failing request was NOT a login/register attempt
+            const url = error.config?.url || "";
+            const isAuthCall = url.includes("login/") || url.includes("register/");
 
-            // Redirect the user to the login page
-            window.location.href = "/login"; // Update this if your login page is different
+            if (!isAuthCall) {
+                localStorage.removeItem("drjToken");
+                localStorage.removeItem("access");
+                if (window.location.pathname !== "/login") {
+                    window.location.href = "/login";
+                }
+            }
         }
 
         // Reject the error to handle it elsewhere if needed
