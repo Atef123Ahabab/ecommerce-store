@@ -1,3 +1,5 @@
+import ErpModulePage from "./pages/ErpModulePage";
+import RequireRole from "./components/RequireRole";
 import ErpDashboard from "./pages/ErpDashboard";
 import { useContext } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
@@ -34,6 +36,11 @@ const App = () => {
           <Route path="/billing" element={<Billing />} />
           <Route path="/dealer" element={<DealerDashboard />} />
           <Route path="/dashboard/:type" element={<ErpDashboard />} />
+          <Route path="/erp/inventory" element={<RequireRole roles={["ADMIN","SUPER_ADMIN","INVENTORY_MANAGER","WAREHOUSE_STAFF"]}><ErpModulePage module="inventory" /></RequireRole>} />
+          <Route path="/erp/purchase" element={<RequireRole roles={["ADMIN","SUPER_ADMIN","PURCHASE_MANAGER"]}><ErpModulePage module="purchase" /></RequireRole>} />
+          <Route path="/erp/finance" element={<RequireRole roles={["ADMIN","SUPER_ADMIN","FINANCE_MANAGER"]}><ErpModulePage module="finance" /></RequireRole>} />
+          <Route path="/erp/hr" element={<RequireRole roles={["ADMIN","SUPER_ADMIN","HR_MANAGER"]}><ErpModulePage module="hr" /></RequireRole>} />
+          <Route path="/erp/approvals" element={<RequireRole roles={["ADMIN","SUPER_ADMIN"]}><ErpModulePage module="approvals" /></RequireRole>} />
         <Route path="/admin/ai" element={<AdminAI />} />
         </Routes>
       </Router>
