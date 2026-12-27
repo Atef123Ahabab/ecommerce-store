@@ -222,3 +222,10 @@ CORS_ALLOWED_ORIGINS = [o.strip() for o in _os.getenv("CORS_ALLOWED_ORIGINS", ""
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+
+
+# ── Cross-site auth (Vercel <-> Render) ──
+SESSION_COOKIE_SAMESITE = "None"
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SAMESITE = "None"
+CSRF_COOKIE_SECURE = True
