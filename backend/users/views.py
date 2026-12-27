@@ -45,7 +45,7 @@ class LoginView(APIView):
                 {
                     "refresh": str(refresh),
                     "access": str(refresh.access_token),
-                    "role": getattr(getattr(user, "profile", None), "role", ""),
+                    "role": (getattr(getattr(user, "profile", None), "role", "") or ("ADMIN" if user.is_superuser else ("SELLER" if user.is_staff else "CUSTOMER"))),
                     "username": user.username,
                 }
             )
