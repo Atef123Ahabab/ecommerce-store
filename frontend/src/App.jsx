@@ -1,3 +1,4 @@
+import ErpDashboard from "./pages/ErpDashboard";
 import { useContext } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import NavBar from "./components/Navbar";
@@ -32,6 +33,7 @@ const App = () => {
           <Route path="/admin" element={<Admin />} />
           <Route path="/billing" element={<Billing />} />
           <Route path="/dealer" element={<DealerDashboard />} />
+          <Route path="/dashboard/:type" element={<ErpDashboard />} />
         <Route path="/admin/ai" element={<AdminAI />} />
         </Routes>
       </Router>

@@ -22,3 +22,23 @@ class Profile(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.role}"
+
+
+ROLE_CHOICES = [
+    ("SUPER_ADMIN", "Super Admin / Company Owner"),
+    ("ADMIN", "Admin / ERP Administrator"),
+    ("SALES_MANAGER", "Sales Manager"),
+    ("INVENTORY_MANAGER", "Inventory Manager"),
+    ("DEALER_MANAGER", "Dealer Manager"),
+    ("DISTRIBUTION_MANAGER", "Distribution Manager"),
+    ("FINANCE_MANAGER", "Finance Manager"),
+    ("PURCHASE_MANAGER", "Purchase Manager"),
+    ("HR_MANAGER", "HR Manager"),
+    ("SUPPORT_MANAGER", "Support Manager"),
+    ("WAREHOUSE_STAFF", "Warehouse Staff"),
+    ("DEALER", "Dealer"),
+    ("DISTRIBUTOR", "Distributor"),
+    ("SALES_REP", "Sales Representative"),
+    ("SELLER", "Seller"),
+    ("CUSTOMER", "Customer"),
+]

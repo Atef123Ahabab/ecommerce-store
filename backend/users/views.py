@@ -98,7 +98,7 @@ class ChangeRoleView(APIView):
         except U.DoesNotExist:
             return Response({"detail": "User not found"}, status=status.HTTP_404_NOT_FOUND)
         role = request.data.get("role")
-        if role not in ("ADMIN", "DEALER", "DISTRIBUTOR", "SALES_REP", "SELLER", "CUSTOMER"):
+        if role not in ("SUPER_ADMIN", "ADMIN", "SALES_MANAGER", "INVENTORY_MANAGER", "DEALER_MANAGER", "DISTRIBUTION_MANAGER", "FINANCE_MANAGER", "PURCHASE_MANAGER", "HR_MANAGER", "SUPPORT_MANAGER", "WAREHOUSE_STAFF", "DEALER", "DISTRIBUTOR", "SALES_REP", "SELLER", "CUSTOMER"):
             return Response({"detail": "Invalid role"}, status=status.HTTP_400_BAD_REQUEST)
         profile, _ = user.profile.__class__.objects.get_or_create(user=user)
         profile.role = role

@@ -1,3 +1,4 @@
+import { getDashboardForRole } from "../config/erpRoles";
 // src/pages/Login.jsx
 import { useState } from "react";
 import PersonIcon from "@mui/icons-material/Person";
@@ -38,12 +39,8 @@ const Login = () => {
         // Handle login result
         if (result.success) {
             enqueueSnackbar(result.message, { variant: "success" });
-            const role = localStorage.getItem("role");
-        if (["ADMIN", "DEALER", "DISTRIBUTOR", "SALES_REP"].includes(role)) {
-            navigate("/dealer");
-        } else {
-            navigate("/profile");
-        }
+            const role = localStorage.getItem("role") || "CUSTOMER";
+        navigate(getDashboardForRole(role));
         } else {
             enqueueSnackbar(result.message, { variant: "error" });
             setErrorMessage(result.message); // Display the error message

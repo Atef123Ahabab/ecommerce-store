@@ -1,0 +1,16 @@
+
+/* Reserve space for fixed navbar + semantic search bar */
+.main-content,
+main {
+  padding-top: 140px !important;
+}
+
+/* Center page containers */
+.page-container,
+.catalog-container,
+.upload-container,
+.admin-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 24px;
+}

@@ -14,6 +14,7 @@ export const login = async (username, password, login) => {
 
         // Save token to localStorage
         localStorage.setItem("drjToken", access);
+        localStorage.setItem("access", access);
         if (role) localStorage.setItem("role", role);
         if (uname) localStorage.setItem("username", uname);
 
