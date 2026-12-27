@@ -10,11 +10,12 @@ from users.views import (
 )
 
 urlpatterns = [
+    path("auth/login/", LoginView.as_view(), name="auth-login"),
+    path("auth/register/", RegisterView.as_view(), name="auth-register"),
     path("erp/permissions/", ErpPermissionsView.as_view(), name="erp-permissions"),
     path("erp/summary/", ErpSummaryView.as_view(), name="erp-summary"),
     path("erp/audit/", AuditLogView.as_view(), name="erp-audit"),
     path("admin/users/<int:pk>/role/", ChangeRoleView.as_view(), name="change-role"),
-    path("auth/", include("allauth.urls")),  # Include allauth's default URLs
     path("admin/", AdminOnlyView.as_view(), name="admin-only"),
     path("user/", UserOnlyView.as_view(), name="user-only"),
     path("register/", RegisterView.as_view(), name="register"),
