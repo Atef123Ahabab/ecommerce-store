@@ -966,3 +966,38 @@ button:disabled {
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+/* Ensure typed text in auth inputs is dark and visible */
+.login-card .MuiInputBase-input,
+.auth-card .MuiInputBase-input,
+.login-card input,
+.auth-card input {
+  color: #0f172a !important;
+  -webkit-text-fill-color: #0f172a !important;
+  opacity: 1 !important;
+  font-weight: 500;
+}
+
+.login-card .MuiOutlinedInput-root,
+.auth-card .MuiOutlinedInput-root {
+  background: #ffffff !important;
+}
+
+.login-card .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline,
+.auth-card .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline {
+  border-color: #cbd5e1 !important;
+}
+
+.login-card .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline,
+.auth-card .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+  border-color: #0f172a !important;
+  border-width: 2px !important;
+}
+
+/* Placeholder should be lighter than typed text */
+.login-card .MuiInputBase-input::placeholder,
+.auth-card .MuiInputBase-input::placeholder {
+  color: #94a3b8 !important;
+  -webkit-text-fill-color: #94a3b8 !important;
+  opacity: 1 !important;
+}
