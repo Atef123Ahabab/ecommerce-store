@@ -1,3 +1,4 @@
+import "./styles/main.css";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "@fontsource/manrope/400.css";
