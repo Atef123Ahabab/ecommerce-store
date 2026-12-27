@@ -42,3 +42,20 @@ ROLE_CHOICES = [
     ("SELLER", "Seller"),
     ("CUSTOMER", "Customer"),
 ]
+
+
+class RolePermission(models.Model):
+    role = models.CharField(max_length=32)
+    permission_code = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("role", "permission_code")
+
+class AuditLog(models.Model):
+    user = models.ForeignKey("auth.User", on_delete=models.SET_NULL, null=True, blank=True)
+    action = models.CharField(max_length=64)
+    entity = models.CharField(max_length=64)
+    entity_id = models.CharField(max_length=64, blank=True)
+    detail = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
