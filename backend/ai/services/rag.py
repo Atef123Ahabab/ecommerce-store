@@ -206,125 +206,101 @@ def embed_knowledge(knowledge) -> int:
 
 
 def retrieve(query: str, top_k: int = 5) -> List[Dict[str, Any]]:
-    # 优先 AIKnowledge 关键词匹配（保证即使向量搜索失败也能返回知识）
-    try:
-        for k in AIKnowledge.objects.all()[:200]:
-            text = f"{k.title}\n{k.body or ''}"
-            if query.lower() in text.lower():
-                return [{
-                    "source": k.title,
-                    "content": text[:800],
-                    "score": 0.6,
-                    "ref_id": k.pk,
-                }][:top_k]
-    except Exception:
-        pass
-
-    """Retrieve the most relevant chunks for a query.
-
-    Uses pgvector cosine similarity if available, otherwise JSON-based
-    similarity scoring.
-
-    Returns:
-        List of dicts with {source, content, score, ref_id}
-    """
+    """Retrieve: word-overlap keyword match on AIKnowledge first, then vector."""
     from django.db.models import Q
     from ai.models import DocumentChunk, Document, AIKnowledge
 
+    STOP = {
+        "what", "is", "are", "do", "does", "you", "have", "the", "a", "an",
+        "of", "for", "to", "and", "or", "i", "we", "can", "tell", "me",
+        "about", "how", "many", "there", "any", "which", "your", "our",
+    }
+
+    def _norm(w):
+        w = w.lower().strip("?.,!;:")
+        if not w or w in STOP:
+            return ""
+        return w.rstrip("s") if len(w) > 3 else w
+
+    # PATH 1: word-overlap on AIKnowledge (plural/singular safe)
+    try:
+        q_words = set(_norm(w) for w in query.split())
+        q_words.discard("")
+        if q_words:
+            matches = []
+            for k in AIKnowledge.objects.all()[:200]:
+                text = f"{k.title} {k.body or ''}"
+                t_words = set(_norm(w) for w in text.split())
+                t_words.discard("")
+                overlap = q_words & t_words
+                if overlap:
+                    matches.append({
+                        "source": k.title,
+                        "content": text[:800],
+                        "score": round(len(overlap) / len(q_words), 3),
+                        "ref_id": k.pk,
+                        "_n": len(overlap),
+                    })
+            if matches:
+                matches.sort(key=lambda x: (x["_n"], x["score"]), reverse=True)
+                for m in matches:
+                    m.pop("_n", None)
+                return matches[:top_k]
+    except Exception as e:
+        logger.warning(f"AIKnowledge keyword lookup failed: {e}")
+
+    # PATH 2: vector search
     try:
         query_vec = _get_embedding_vector(query)
 
         if EMBEDDING_BACKEND == "pgvector":
-            # Use pgvector cosine similarity
             from pgvector.django import CosineDistance
-
             results = (
                 DocumentChunk.objects.annotate(
                     distance=CosineDistance("embedding", query_vec),
                 )
-                .filter(distance__lt=0.5)
+                .filter(distance__lt=0.8)
                 .order_by("distance")[:top_k]
-                .values(
-                    "content",
-                    "document_id",
-                    "document__title",
-                    "document__status",
-                )
+                .values("content", "document_id", "document__title")
             )
-
             enriched = []
             for r in results:
                 enriched.append({
                     "source": r.get("document__title", "unknown"),
                     "content": r.get("content", ""),
-                    "score": float(r.get("similarity", 0.0)),
+                    "score": 1.0 - float(r.get("distance", 1.0)),
                     "ref_id": r.get("document_id"),
                 })
             return enriched
 
-        else:
-            # JSON fallback: simple keyword + vector similarity
-            # Search across all chunks
-            from ai.services.gemini_client import embed
-
-            chunks = DocumentChunk.objects.all()[:200]  # limit pool
-
-            scored = []
-            for chunk in chunks:
-                # Keyword boost
-                keyword_score = 0.0
-                query_lower = query.lower()
-                content_lower = chunk.content.lower()
-                if query_lower in content_lower:
-                    keyword_score = 0.5
-
-                # Vector similarity (dummy - in practice would compute)
-                vec = _get_embedding_vector(chunk.content)
-                vector_score = 0.0
-                if vec and query_vec:
-                    # Simple dot product approximation
-                    try:
-                        vector_score = sum(a * b for a, b in zip(vec, query_vec)) / (
-                            sum(a ** 2 for a in vec) ** 0.5
-                            * sum(b ** 2 for b in query_vec) ** 0.5
-                        )
-                    except ZeroDivisionError:
-                        vector_score = 0.0
-
-                total_score = min(keyword_score + vector_score, 1.0)
-
-                if total_score > 0:
-                    scored.append({
-                        "source": chunk.document.title if chunk.document else "unknown",
-                        "content": chunk.content,
-                        "score": total_score,
-                        "ref_id": chunk.document_id,
-                    })
-
-                        # knowledge keyword fallback (AIKnowledge direct query)
-            try:
-                for k in AIKnowledge.objects.all()[:200]:
-                    text = f"{k.title}\n{k.body or ''}"
-                    score = 0.0
-                    if query.lower() in text.lower():
-                        score = 0.6
-                    if score > 0:
-                        scored.append({
-                            "source": k.title,
-                            "content": text[:800],
-                            "score": score,
-                            "ref_id": k.pk,
-                        })
-            except Exception:
-                pass
-
-# Sort by score descending and take top_k
-            scored.sort(key=lambda x: x["score"], reverse=True)
-            return scored[:top_k]
-
+        chunks = DocumentChunk.objects.all()[:200]
+        scored = []
+        for chunk in chunks:
+            ks = 0.5 if _norm(query) in _norm(chunk.content) else 0.0
+            vec = _get_embedding_vector(chunk.content)
+            vs = 0.0
+            if vec and query_vec:
+                try:
+                    dot = sum(a * b for a, b in zip(vec, query_vec))
+                    na = sum(a ** 2 for a in vec) ** 0.5
+                    nb = sum(b ** 2 for b in query_vec) ** 0.5
+                    vs = dot / (na * nb) if (na and nb) else 0.0
+                except Exception:
+                    vs = 0.0
+            total = min(ks + vs, 1.0)
+            if total > 0:
+                scored.append({
+                    "source": chunk.document.title if chunk.document else "unknown",
+                    "content": chunk.content,
+                    "score": total,
+                    "ref_id": chunk.document_id,
+                })
+        scored.sort(key=lambda x: x["score"], reverse=True)
+        return scored[:top_k]
     except Exception as e:
         logger.error(f"Retrieve failed for query '{query}': {e}")
         return []
+
 
 
 def answer(query: str, history: Optional[List[str]] = None) -> Dict[str, Any]:
