@@ -160,33 +160,49 @@ def embed_and_store(document) -> int:
 
 
 def embed_knowledge(knowledge) -> int:
-    """Embed and store AIKnowledge body text.
+    """Embed and store AIKnowledge body text under a backing Document."""
+    from ai.models import Document
 
-    Args:
-        knowledge: An AIKnowledge model instance.
-
-    Returns:
-        Number of chunks created.
-    """
     try:
         body = knowledge.body or ""
         if not body.strip():
             return 0
 
+        # Create a Document row for this knowledge item if missing
+        document = Document.objects.filter(title=f"Knowledge: {knowledge.title}").first()
+        if document is None:
+            # Try nullable file first
+            try:
+                document = Document.objects.create(
+                    title=f"Knowledge: {knowledge.title}",
+                    file=None,
+                )
+            except Exception:
+                # file is required — create a tiny in-memory text file
+                from django.core.files.base import ContentFile
+                document = Document.objects.create(
+                    title=f"Knowledge: {knowledge.title}",
+                    file=ContentFile(b"", name=f"knowledge-{knowledge.pk}.txt"),
+                )
+
         chunks = chunk_text(body, size=800, overlap=100)
         total_chunks = 0
-
         for chunk_idx, chunk in enumerate(chunks):
             embedding = _get_embedding_vector(chunk)
-            _store_chunk(document_id=knowledge.pk, chunk_index=chunk_idx, content=chunk, embedding=embedding)
+            _store_chunk(
+                document_id=document.pk,
+                chunk_index=chunk_idx,
+                content=chunk,
+                embedding=embedding,
+            )
             total_chunks += 1
 
         knowledge.save(update_fields=["updated_at"])
         return total_chunks
-
     except Exception as e:
         logger.error(f"embed_knowledge failed for knowledge {knowledge.id}: {e}")
         return 0
+
 
 
 def retrieve(query: str, top_k: int = 5) -> List[Dict[str, Any]]:
