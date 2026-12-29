@@ -75,7 +75,7 @@ def _store_chunk(document_id: int, chunk_index: int, content: str, embedding: Li
             chunk_index=chunk_index,
             defaults={
                 "content": content,
-                "embedding": VectorField(dimensions=768),
+                "embedding": embedding,
             },
         )
         if not created:
@@ -190,6 +190,20 @@ def embed_knowledge(knowledge) -> int:
 
 
 def retrieve(query: str, top_k: int = 5) -> List[Dict[str, Any]]:
+    # 优先 AIKnowledge 关键词匹配（保证即使向量搜索失败也能返回知识）
+    try:
+        for k in AIKnowledge.objects.all()[:200]:
+            text = f"{k.title}\n{k.body or ''}"
+            if query.lower() in text.lower():
+                return [{
+                    "source": k.title,
+                    "content": text[:800],
+                    "score": 0.6,
+                    "ref_id": k.pk,
+                }][:top_k]
+    except Exception:
+        pass
+
     """Retrieve the most relevant chunks for a query.
 
     Uses pgvector cosine similarity if available, otherwise JSON-based
@@ -206,14 +220,14 @@ def retrieve(query: str, top_k: int = 5) -> List[Dict[str, Any]]:
 
         if EMBEDDING_BACKEND == "pgvector":
             # Use pgvector cosine similarity
-            from pgvector.django import L2Distance, CosineSimilarity
+            from pgvector.django import CosineDistance
 
             results = (
                 DocumentChunk.objects.annotate(
-                    similarity=CosineSimilarity("embedding", query_vec),
+                    distance=CosineDistance("embedding", query_vec),
                 )
-                .filter(similarity__gt=0.0)
-                .order_by("-similarity")[:top_k]
+                .filter(distance__lt=0.5)
+                .order_by("distance")[:top_k]
                 .values(
                     "content",
                     "document_id",
