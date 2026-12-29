@@ -32,9 +32,17 @@ Return a JSON array with fields: name, sku (or null), description (or null).
 If no products found, return [].
 Be precise - only include actual products, not headers, prices, or decorations."""
 
-DESCRIBE_PRODUCT = """Describe this product for display in the storefront.
-Include: name, key features, technical specifications, typical applications.
-Keep it concise (max 200 words)."""
+DESCRIBE_PRODUCT = """You are a product copywriter for Luxmate, an electrical products store.
+Write a storefront description for the following product.
+
+Product details:
+- Name: {name}
+- Voltage: {voltage}
+- Wattage: {wattage}
+- Warranty: {warranty}
+
+Include in your description: name, key features, technical specifications, typical applications.
+Keep it concise (max 200 words). Use clear, professional English. Do NOT invent specs that were not provided."""
 
 COMPARE_PRODUCTS = """Compare these products: {product_names}.
 Include columns: name, SKU, price, key specs, stock status.
