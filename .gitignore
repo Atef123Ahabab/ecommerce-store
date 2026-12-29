@@ -33,3 +33,5 @@ backend/staticfiles/
 # allow catalogue images specifically
 !backend/media/catalogue/
 !backend/media/catalogue/**
+.vercel
+.env*
