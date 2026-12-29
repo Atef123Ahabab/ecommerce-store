@@ -9,6 +9,8 @@ import Register from "./pages/Register";
 import Profile from "./pages/Profile";
 import Upload from "./pages/Upload";
 import Admin from "./pages/Admin";
+import ErpDashboard from "./pages/ErpDashboard";
+import AdminAI from "./pages/AdminAI";
 import Billing from "./pages/Billing";
 import Wishlist from "./pages/Wishlist";
 import DealerDashboard from "./pages/DealerDashboard";
@@ -34,7 +36,9 @@ const App = () => {
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/billing" element={<Billing />} />
           <Route path="/dealer" element={<DealerDashboard />} />
-        </Routes>
+                <Route path="/erp" element={<ErpDashboard />} />
+        <Route path="/admin-ai" element={<AdminAI />} />
+      </Routes>
         </PageTransition>
       </Router>
     </div>
