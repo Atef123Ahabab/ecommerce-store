@@ -7,7 +7,7 @@ import { pendingProducts, moderateProduct, importProducts } from "../api/catalog
 import { getToken, getRole } from "../api/auth";
 import { Link } from "react-router-dom";
 
-const Admin = () => {
+const AdminGuard = () => {
   const role = getRole();
   if (role !== "ADMIN") {
     return (
@@ -17,6 +17,10 @@ const Admin = () => {
       </Box>
     );
   }
+  return <Admin />;
+};
+
+const Admin = () => {
   const [pending, setPending] = useState([]);
   const [snack, setSnack] = useState({ open: false, msg: "", sev: "success" });
   const [file, setFile] = useState(null);
@@ -91,4 +95,4 @@ const Admin = () => {
   );
 };
 
-export default Admin;
+export default AdminGuard;

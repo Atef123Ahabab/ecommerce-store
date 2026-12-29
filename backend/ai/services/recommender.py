@@ -58,8 +58,8 @@ def recommend_for(product_id: int, limit: int = 6) -> List[Dict[str, Any]]:
                 reasons.append(f"{overlap} feature(s) overlap")
 
         # Price range similarity (closer prices = higher score)
-        if product.price and p.price:
-            price_diff = abs(float(product.price) - float(p.price))
+        if product.price if hasattr(product, 'price') else (product.variants.first().price if product.variants.exists() else 0) and p.price if hasattr(p, 'price') else (p.variants.first().price if p.variants.exists() else 0):
+            price_diff = abs(float(product.price if hasattr(product, 'price') else (product.variants.first().price if product.variants.exists() else 0)) - float(p.price if hasattr(p, 'price') else (p.variants.first().price if p.variants.exists() else 0)))
             if price_diff < 50:
                 score += 0.1
                 reasons.append("similar price range")

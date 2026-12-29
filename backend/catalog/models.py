@@ -76,6 +76,16 @@ class Product(models.Model):
             self.sku = f"LM-{self.pk or 'NEW'}-{slugify(self.name)[:8].upper()}"
         super().save(*args, **kwargs)
 
+    @property
+    def price(self):
+        v = self.variants.order_by("price").first()
+        return v.price if v else 0
+
+    @property
+    def dealer_price(self):
+        v = self.variants.order_by("price").first()
+        return v.dealer_price if v else None
+
     def __str__(self):
         return f"{self.name} ({self.sku})"
 

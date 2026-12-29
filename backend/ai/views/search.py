@@ -4,6 +4,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from django.shortcuts import get_object_or_404
+from django.db import connection
 import logging
 
 from ai.models import (
@@ -37,7 +38,7 @@ class KnowledgeSearchView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        from .models import AIKnowledge
+        from ai.models import AIKnowledge
         from django.db.models import Q
 
         queryset = AIKnowledge.objects.filter(is_active=True)
@@ -48,7 +49,7 @@ class KnowledgeSearchView(APIView):
             Q(title__icontains=query) | Q(body__icontains=query)
         )[:10]
 
-        from .serializers import AIKnowledgeSerializer
+        from ai.serializers import AIKnowledgeSerializer
         serializer = AIKnowledgeSerializer(results, many=True)
 
         return Response({"results": serializer.data})
@@ -59,7 +60,7 @@ class EmbeddingTestView(APIView):
 
     def get(self, request):
         """Return current embedding backend info."""
-        from .models import EMBEDDING_BACKEND
+        from ai.models import EMBEDDING_BACKEND
 
         return Response(
             {
