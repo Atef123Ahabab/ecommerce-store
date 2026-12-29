@@ -22,4 +22,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         fields = ["username", "email", "password"]
 
     def create(self, validated_data):
-        return User.objects.create_user(**validated_data)
+        user = User.objects.create_user(**validated_data)
+        from .models import Profile
+        Profile.objects.get_or_create(user=user)
+        return user

@@ -69,7 +69,12 @@ class Subscription(models.Model):
         ("ACTIVE", "Active"),
         ("CANCELED", "Canceled"),
         ("PAST_DUE", "Past Due"),
+        ("INCOMPLETE", "Incomplete"),
     ]
+    organization = models.ForeignKey(
+        "organizations.Organization", null=True, blank=True,
+        on_delete=models.CASCADE, related_name="subscriptions",
+    )
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
         related_name="subscriptions", null=True, blank=True,

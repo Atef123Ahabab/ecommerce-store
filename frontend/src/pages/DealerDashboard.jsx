@@ -23,7 +23,7 @@ const DealerDashboard = () => {
   const role = getRole();
   if (!["ADMIN", "DEALER", "DISTRIBUTOR", "SALES_REP"].includes(role)) {
     return (
-      <Container sx={{ pt: 12, textAlign: "center" }}>
+      <Container sx={{ pt: { xs: 13, md: 15 }, textAlign: "center" }}>
         <Typography variant="h5">Dealer access only</Typography>
         <Button component={Link} to="/register" sx={{ mt: 2 }} variant="contained" color="secondary">
           Apply to become a dealer
@@ -32,7 +32,7 @@ const DealerDashboard = () => {
     );
   }
   return (
-    <Container maxWidth="xl" sx={{ pt: 12, pb: 6 }}>
+    <Container maxWidth="xl" sx={{ pt: { xs: 13, md: 15 }, pb: 6 }}>
       <Typography variant="h4" gutterBottom>Dealer Dashboard</Typography>
       <Grid container spacing={2}>
         <Grid item xs={12} sm={6} md={3}><Stat title="Orders" value="42" sub="this month" /></Grid>

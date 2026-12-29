@@ -22,7 +22,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     <MuiThemeProvider theme={muiTheme}>
       <CssBaseline />
       <GlobalStyles />
-      <SnackbarProvider maxSnack={3} anchorOrigin={{ vertical: "bottom", horizontal: "right" }}>
+      <SnackbarProvider maxSnack={3} anchorOrigin={{ vertical: "bottom", horizontal: "center" }}>
         <ThemeProvider>
           <AuthProvider>
             <App />

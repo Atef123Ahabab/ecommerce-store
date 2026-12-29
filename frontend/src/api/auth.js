@@ -53,3 +53,8 @@ export const refreshToken = () =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ refresh: getRefresh() }),
   }).then((r) => r.json());
+
+// Aliases for the login/register pages
+export const loginApi = (username, password) => login(username, password);
+export const registerApi = (username, email, password) =>
+  register({ username, email, password });

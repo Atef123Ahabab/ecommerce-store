@@ -13,6 +13,7 @@ export const SearchBar = ({ dark = true }) => {
   const [suggestions, setSuggestions] = useState([]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (q.length < 2) { setSuggestions([]); return; }
     const id = setTimeout(() => {
       fetchProducts({ q, limit: 5 }).then((r) => setSuggestions(r.data.results || []));

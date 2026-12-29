@@ -33,7 +33,7 @@ const ProductDetail = () => {
     });
   }, [slug]);
 
-  if (!p) return <Container sx={{ pt: 12 }}><Typography>Loading…</Typography></Container>;
+  if (!p) return <Container sx={{ pt: { xs: 13, md: 15 } }}><Typography>Loading…</Typography></Container>;
   const variant = p.variants?.[variantIdx];
 
   return (

@@ -1,5 +1,6 @@
 from .erp_views import ErpPermissionsView, ErpSummaryView, AuditLogView
 from django.urls import include, path
+from rest_framework_simplejwt.views import TokenRefreshView
 from users.views import (
     ChangeRoleView,
     RegisterView,
@@ -7,6 +8,7 @@ from users.views import (
     ProfileView,
     AdminOnlyView,
     UserOnlyView,
+    LogoutView,
 )
 
 urlpatterns = [
@@ -20,5 +22,7 @@ urlpatterns = [
     path("user/", UserOnlyView.as_view(), name="user-only"),
     path("register/", RegisterView.as_view(), name="register"),
     path("login/", LoginView.as_view(), name="login"),
+    path("login/refresh/", TokenRefreshView.as_view(), name="token-refresh"),
+    path("logout/", LogoutView.as_view(), name="logout"),
     path("profile/", ProfileView.as_view(), name="profile"),
 ]

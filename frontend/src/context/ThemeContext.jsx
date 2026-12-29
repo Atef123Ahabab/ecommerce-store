@@ -14,6 +14,7 @@ const ThemeProvider = ({ children }) => {
         // Check localStorage or default to system preference
         const savedTheme = localStorage.getItem("theme");
         if (savedTheme === "dark") {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setIsDarkMode(true);
             document.body.classList.add("dark-theme");
         } else if (savedTheme === "light") {

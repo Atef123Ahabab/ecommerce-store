@@ -1,10 +1,11 @@
-from rest_framework import generics, permissions, status
+from rest_framework import generics, permissions, status, serializers
 from rest_framework.parsers import MultiPartParser, FormParser
 import cloudinary
 import cloudinary.uploader
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.db.models import Q
+from django.db import IntegrityError
 from django.core.paginator import Paginator
 
 from .models import Product, Category
@@ -69,17 +70,22 @@ class ProductListView(generics.ListAPIView):
             qs = qs.order_by("-variants__price")
         elif sort == "oldest":
             qs = qs.order_by("created_at")
-        # Only apply distinct() when a many-to-many / reverse FK join is in play,
-        # to avoid SQLite row collapses with order_by + prefetch.
-        has_join = any(q.get(a) for a in ("watt", "voltage", "pole", "color", "size", "capacity"))
-        if has_join:
+        # Any filter/sort that joins the variants relation needs DISTINCT.
+        has_variant_join = any(
+            q.get(a) for a in ("watt", "voltage", "pole", "color", "size", "capacity", "minPrice", "maxPrice")
+        ) or sort in ("price_asc", "price_desc")
+        if has_variant_join:
             qs = qs.distinct()
         return qs
 
     def list(self, request, *args, **kwargs):
         qs = self.get_queryset()
-        page = int(request.query_params.get("page", 1))
-        limit = min(int(request.query_params.get("limit", 12)), 50)
+        try:
+            page = max(int(request.query_params.get("page", 1)), 1)
+            limit = min(max(int(request.query_params.get("limit", 12)), 1), 50)
+        except (TypeError, ValueError):
+            return Response({"detail": "Invalid page or limit."},
+                            status=status.HTTP_400_BAD_REQUEST)
         paginator = Paginator(qs, limit)
         page_obj = paginator.get_page(page)
         serializer = self.get_serializer(page_obj.object_list, many=True, context={"request": request})
@@ -102,9 +108,49 @@ class ProductDetailView(generics.RetrieveAPIView):
 class ProductCreateView(generics.CreateAPIView):
     serializer_class = ProductCreateSerializer
     permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
 
     def perform_create(self, serializer):
-        serializer.save(status="PENDING")
+        from .models import ProductVariant, ProductImage
+        from PIL import Image
+        from io import BytesIO
+
+        price = serializer.validated_data.pop("price")
+        stock = serializer.validated_data.pop("stock", 0)
+        dealer_price = serializer.validated_data.pop("dealer_price", None)
+
+        files = self.request.FILES.getlist("images")
+        if len(files) > 5:
+            raise serializers.ValidationError({"images": "Maximum 5 images."})
+        for f in files:
+            if f.size > 5 * 1024 * 1024:
+                raise serializers.ValidationError({"images": "Image exceeds 5 MB."})
+            try:
+                Image.open(BytesIO(f.read())).verify()
+                f.seek(0)
+            except Exception:
+                raise serializers.ValidationError({"images": "Invalid image file."})
+
+        product = serializer.save(status="PENDING")
+
+        variant = ProductVariant.objects.create(
+            product=product, price=price, dealer_price=dealer_price, stock=stock,
+        )
+
+        uploaded = []
+        for idx, f in enumerate(files):
+            try:
+                result = cloudinary.uploader.upload(f, folder="ecommerce-store/products")
+            except Exception as e:
+                product.delete()
+                raise serializers.ValidationError({"images": f"Image upload failed: {e}"})
+            uploaded.append((idx, result["secure_url"]))
+
+        for idx, url in uploaded:
+            ProductImage.objects.create(
+                product=product, image=url,
+                display_order=idx, alt_text=product.name,
+            )
 
 
 class ModerateProductView(APIView):
@@ -185,8 +231,12 @@ class WishlistView(generics.ListCreateAPIView):
         from .models import Wishlist
         return Wishlist.objects.filter(user=self.request.user)
 
-    def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
+    def create(self, request, *args, **kwargs):
+        try:
+            return super().create(request, *args, **kwargs)
+        except IntegrityError:
+            return Response({"detail": "Product already in wishlist."},
+                            status=status.HTTP_400_BAD_REQUEST)
 
 
 class WishlistDeleteView(generics.DestroyAPIView):
@@ -216,5 +266,9 @@ class ReviewListCreateView(generics.ListCreateAPIView):
         from .models import Review
         return Review.objects.filter(product_id=self.kwargs["product_id"])
 
-    def perform_create(self, serializer):
-        serializer.save(user=self.request.user, product_id=self.kwargs["product_id"])
+    def create(self, request, *args, **kwargs):
+        try:
+            return super().create(request, *args, **kwargs)
+        except IntegrityError:
+            return Response({"detail": "You have already reviewed this product."},
+                            status=status.HTTP_400_BAD_REQUEST)

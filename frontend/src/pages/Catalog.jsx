@@ -41,7 +41,7 @@ const Catalog = () => {
   const set = (patch) => setFilters((f) => ({ ...f, ...patch, page: 1 }));
 
   return (
-    <Container maxWidth="xl" sx={{ pt: 12, pb: 6 }}>
+    <Container maxWidth="xl" sx={{ pt: { xs: 13, md: 15 }, pb: 6 }}>
       <Box sx={{ display: "flex", gap: 3, alignItems: "flex-start" }}>
         {/* Sidebar */}
         <Paper
@@ -144,7 +144,7 @@ const Catalog = () => {
             onChange={(_, v) => setFilters((f) => ({ ...f, page: v }))} />
         </Box>
       </Box>
-    <Button variant="contained" color="secondary" sx={{ position: "fixed", bottom: 16, right: 16, display: { xs: "none", md: "inline-flex" } }}
+    <Button variant="contained" color="secondary" sx={{ position: "fixed", bottom: 24, right: 24, zIndex: 1200, boxShadow: 4, display: { xs: "none", md: "inline-flex" } }}
             disabled={compareSlugs.length < 2}
             onClick={() => setCompareOpen(true)}>
             Compare ({compareSlugs.length})

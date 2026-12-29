@@ -4,9 +4,19 @@ import {
   Button, Stack, Snackbar, Alert, Paper,
 } from "@mui/material";
 import { pendingProducts, moderateProduct, importProducts } from "../api/catalog";
-import { getToken } from "../api/auth";
+import { getToken, getRole } from "../api/auth";
+import { Link } from "react-router-dom";
 
 const Admin = () => {
+  const role = getRole();
+  if (role !== "ADMIN") {
+    return (
+      <Box sx={{ p: 4, pt: { xs: 13, md: 15 }, textAlign: "center" }}>
+        <Typography variant="h5" gutterBottom>Admin access only</Typography>
+        <Button component={Link} to="/" variant="contained">Go home</Button>
+      </Box>
+    );
+  }
   const [pending, setPending] = useState([]);
   const [snack, setSnack] = useState({ open: false, msg: "", sev: "success" });
   const [file, setFile] = useState(null);
@@ -38,7 +48,11 @@ const Admin = () => {
       <Paper sx={{ p: 2, mb: 3 }}>
         <Typography variant="h6">Bulk Import (CSV / XLSX)</Typography>
         <Stack direction="row" spacing={2} sx={{ mt: 1 }}>
-          <input type="file" accept=".csv,.xlsx" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+          <Button variant="outlined" component="label">
+            {file ? file.name : "Choose CSV / XLSX"}
+            <input type="file" hidden accept=".csv,.xlsx"
+              onChange={(e) => setFile(e.target.files?.[0] || null)} />
+          </Button>
           <Button variant="contained" onClick={onImport} disabled={!file}>Upload</Button>
         </Stack>
       </Paper>

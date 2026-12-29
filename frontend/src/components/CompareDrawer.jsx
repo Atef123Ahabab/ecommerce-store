@@ -6,6 +6,7 @@ import { fetchProduct } from "../api/catalog";
 export const CompareDrawer = ({ open, onClose, slugs }) => {
   const [items, setItems] = useState([]);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!slugs?.length) { setItems([]); return; }
     Promise.all(slugs.map((s) => fetchProduct(s).then((r) => r.data))).then(setItems);
   }, [slugs]);

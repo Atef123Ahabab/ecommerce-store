@@ -1,4 +1,6 @@
 import stripe
+from datetime import datetime
+from django.utils import timezone
 from django.conf import settings
 from django.http import HttpResponse
 from django.views.decorators.csrf import csrf_exempt
@@ -70,7 +72,12 @@ def stripe_webhook(request):
         status_map = {"active": "ACTIVE", "past_due": "PAST_DUE",
                       "canceled": "CANCELED", "incomplete": "INCOMPLETE"}
         new_status = status_map.get(obj.get("status", ""), "INCOMPLETE")
-        Subscription.objects.filter(stripe_subscription_id=sub_id).update(status=new_status)
+        updates = {"status": new_status}
+        cpe = obj.get("current_period_end")
+        if cpe:
+            updates["current_period_end"] = timezone.make_aware(
+                datetime.fromtimestamp(cpe, timezone.UTC))
+        Subscription.objects.filter(stripe_subscription_id=sub_id).update(**updates)
 
     return HttpResponse(status=200)
 

@@ -1,123 +1,88 @@
-import { getDashboardForRole } from "../config/erpRoles";
-// src/pages/Login.jsx
 import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  Box, Container, Paper, Typography, TextField, Button, Stack,
+  InputAdornment, Divider, Alert, CircularProgress,
+} from "@mui/material";
 import PersonIcon from "@mui/icons-material/Person";
 import LockIcon from "@mui/icons-material/Lock";
-import { login as loginApi } from "../actions/authActions";
-import { useSnackbar } from "notistack";
-import AuthButtons from "../components/auth_buttons/AuthButtons";
+import { loginApi } from "../api/auth";
 import { useAuth } from "../context/AuthContext";
-import { useNavigate } from "react-router-dom";
-import TextField from "@mui/material/TextField";
-import InputAdornment from "@mui/material/InputAdornment";
+import { tokens } from "../theme/tokens";
 
 const Login = () => {
-    const navigate = useNavigate();
-    const [username, setUsername] = useState("");
-    const [password, setPassword] = useState("");
-    const [isLoading, setIsLoading] = useState(false); // Loading state
-    const [errorMessage, setErrorMessage] = useState(""); // Error message state
-    const { login } = useAuth();
-    const { enqueueSnackbar } = useSnackbar();
+  const navigate = useNavigate();
+  const { setUser } = useAuth();
+  const [form, setForm] = useState({ username: "", password: "" });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-    // Handle form submission
-    const handleLogin = async (e) => {
-        e.preventDefault();
+  const submit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      const data = await loginApi(form.username, form.password);
+      setUser?.(data.user || { username: form.username, role: data.role });
+      navigate("/");
+    } catch (err) {
+      setError(err?.response?.data?.error || "Invalid credentials");
+    } finally {
+      setBusy(false);
+    }
+  };
 
-        // Simple form validation
-        if (!username || !password) {
-            setErrorMessage("Please enter both username and password.");
-            return;
-        }
+  return (
+    <Container maxWidth="sm" sx={{ pt: { xs: 14, md: 16 }, pb: 8 }}>
+      <Paper sx={{ p: { xs: 3, md: 5 }, borderRadius: tokens.radii.xl, boxShadow: tokens.shadows.card }}>
+        <Typography variant="h4" fontWeight={800} gutterBottom>Welcome back</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+          Sign in to your Luxmate account
+        </Typography>
 
-        setIsLoading(true); // Set loading state
+        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
-        const result = await loginApi(username, password, login);
+        <Box component="form" onSubmit={submit}>
+          <Stack spacing={2.5}>
+            <TextField
+              label="Username" fullWidth required autoFocus
+              value={form.username}
+              onChange={(e) => setForm({ ...form, username: e.target.value })}
+              InputProps={{ startAdornment: (
+                <InputAdornment position="start"><PersonIcon fontSize="small" /></InputAdornment>
+              ) }}
+            />
+            <TextField
+              label="Password" type="password" fullWidth required
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              InputProps={{ startAdornment: (
+                <InputAdornment position="start"><LockIcon fontSize="small" /></InputAdornment>
+              ) }}
+            />
+            <Button type="submit" variant="contained" size="large" fullWidth
+              disabled={busy}
+              endIcon={busy ? <CircularProgress size={18} /> : null}>
+              {busy ? "Signing in..." : "Sign in"}
+            </Button>
+          </Stack>
+        </Box>
 
-        setIsLoading(false); // Reset loading state
+        <Divider sx={{ my: 3 }}>OR</Divider>
 
-        // Handle login result
-        if (result.success) {
-            enqueueSnackbar(result.message, { variant: "success" });
-            const role = localStorage.getItem("role") || "CUSTOMER";
-        navigate(getDashboardForRole(role));
-        } else {
-            enqueueSnackbar(result.message, { variant: "error" });
-            setErrorMessage(result.message); // Display the error message
-        }
-    };
+        <Stack direction="row" spacing={1.5}>
+          <Button component={Link} to="/register" variant="outlined" fullWidth>Create account</Button>
+        </Stack>
 
-    return (
-        <div className="login-container">
-            <div className="login-card">
-                <h2 className="login-title">Login</h2>
-                <form onSubmit={handleLogin} className="login-form">
-                    <div className="input-group">
-                        <TextField
-                            placeholder="Username"
-                            type="text"
-                            variant="outlined"
-                            fullWidth
-                            margin="normal"
-                            value={username}
-                            onChange={(e) => setUsername(e.target.value)}
-                            required
-                            aria-label="Username"
-                            InputProps={{
-                                startAdornment: (
-                                    <InputAdornment position="start">
-                                        <PersonIcon />
-                                    </InputAdornment>
-                                ),
-                            }}
-                        />
-                    </div>
-                    <div className="input-group">
-                        <TextField
-                            placeholder="Password"
-                            type="password"
-                            variant="outlined"
-                            fullWidth
-                            margin="normal"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            required
-                            aria-label="Password"
-                            InputProps={{
-                                startAdornment: (
-                                    <InputAdornment position="start">
-                                        <LockIcon />
-                                    </InputAdornment>
-                                ),
-                            }}
-                            sx={{ marginTop: 0 }}
-                        />
-                    </div>
-                    {errorMessage && (
-                        <p className="error-message">{errorMessage}</p>
-                    )}{" "}
-                    {/* Display error */}
-                    <div className="button-group">
-                        <button
-                            type="submit"
-                            disabled={isLoading}
-                            className="login-button"
-                        >
-                            {isLoading ? (
-                                <div className="spinner"></div>
-                            ) : (
-                                "Login"
-                            )}
-                        </button>
-                    </div>
-                </form>
-                <div className="divider">
-                    <span>OR</span>
-                </div>
-                <AuthButtons />
-            </div>
-        </div>
-    );
+        <Typography variant="body2" sx={{ mt: 3, textAlign: "center" }}>
+          Already have an account?{" "}
+          <Link to="/register" style={{ color: tokens.colors.electric, fontWeight: 600 }}>
+            Register here
+          </Link>
+        </Typography>
+      </Paper>
+    </Container>
+  );
 };
 
 export default Login;

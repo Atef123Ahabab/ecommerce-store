@@ -1,16 +1,8 @@
-
-from rest_framework.authentication import SessionAuthentication
-
-class CsrfExemptSessionAuthentication(SessionAuthentication):
-    def enforce_csrf(self, request):
-        return
-
-from django.utils.decorators import method_decorator
-from django.views.decorators.csrf import csrf_exempt
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.exceptions import TokenError
 
 from django.contrib.auth.models import User
 
@@ -30,9 +22,7 @@ class RegisterView(APIView):
         return Response(serializer.errors, status=400)
 
 
-@method_decorator(csrf_exempt, name='dispatch')
 class LoginView(APIView):
-    authentication_classes = [CsrfExemptSessionAuthentication]
     permission_classes = [AllowAny]
 
     def post(self, request):
@@ -41,11 +31,12 @@ class LoginView(APIView):
         user = User.objects.filter(username=username).first()
         if user and user.check_password(password):
             refresh = RefreshToken.for_user(user)
+            profile = getattr(user, "profile", None)
             return Response(
                 {
                     "refresh": str(refresh),
                     "access": str(refresh.access_token),
-                    "role": (getattr(getattr(user, "profile", None), "role", "") or ("ADMIN" if user.is_superuser else ("SELLER" if user.is_staff else "CUSTOMER"))),
+                    "role": getattr(profile, "role", "CUSTOMER"),
                     "username": user.username,
                 }
             )
@@ -98,7 +89,7 @@ class ChangeRoleView(APIView):
         except U.DoesNotExist:
             return Response({"detail": "User not found"}, status=status.HTTP_404_NOT_FOUND)
         role = request.data.get("role")
-        if role not in ("SUPER_ADMIN", "ADMIN", "SALES_MANAGER", "INVENTORY_MANAGER", "DEALER_MANAGER", "DISTRIBUTION_MANAGER", "FINANCE_MANAGER", "PURCHASE_MANAGER", "HR_MANAGER", "SUPPORT_MANAGER", "WAREHOUSE_STAFF", "DEALER", "DISTRIBUTOR", "SALES_REP", "SELLER", "CUSTOMER"):
+        if role not in ("ADMIN", "DEALER", "DISTRIBUTOR", "SALES_REP", "SELLER", "CUSTOMER"):
             return Response({"detail": "Invalid role"}, status=status.HTTP_400_BAD_REQUEST)
         profile, _ = user.profile.__class__.objects.get_or_create(user=user)
         profile.role = role
@@ -124,3 +115,17 @@ def _bootstrap_first_admin_and_org(user):
             organization=Organization.objects.get_or_create(name=f"{user.username}'s organization")[0],
             defaults={"role": "OWNER"},
         )
+
+
+class LogoutView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        refresh = request.data.get("refresh")
+        if not refresh:
+            return Response({"detail": "refresh token required"}, status=400)
+        try:
+            RefreshToken(refresh).blacklist()
+        except TokenError:
+            return Response({"detail": "Invalid or expired token"}, status=400)
+        return Response({"detail": "Logged out"})

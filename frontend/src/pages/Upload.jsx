@@ -11,6 +11,7 @@ const Upload = () => {
   const [form, setForm] = useState({
     category: "", subcategory: "", sku: "", model_number: "",
     name: "", description: "", warranty: "", datasheet_url: "",
+    price: "", stock: "", dealer_price: "", images: [],
   });
   const [snack, setSnack] = useState({ open: false, msg: "", sev: "success" });
 
@@ -50,6 +51,17 @@ const Upload = () => {
         <TextField label="Description" multiline rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
         <TextField label="Warranty" value={form.warranty} onChange={(e) => setForm({ ...form, warranty: e.target.value })} />
         <TextField label="Datasheet URL" value={form.datasheet_url} onChange={(e) => setForm({ ...form, datasheet_url: e.target.value })} />
+        <TextField label="Price" type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} required />
+        <TextField label="Stock" type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} />
+        <TextField label="Dealer Price (optional)" type="number" value={form.dealer_price} onChange={(e) => setForm({ ...form, dealer_price: e.target.value })} />
+        <Button variant="outlined" component="label">
+          Choose Images (1–5)
+          <input type="file" hidden multiple accept="image/*"
+            onChange={(e) => setForm({ ...form, images: Array.from(e.target.files || []) })} />
+        </Button>
+        {form.images.length > 0 && (
+          <Typography variant="caption">{form.images.length} image(s) selected</Typography>
+        )}
         <Button variant="contained" onClick={submit}>Submit</Button>
       </Stack>
       <Snackbar open={snack.open} autoHideDuration={3000} onClose={() => setSnack({ ...snack, open: false })}>

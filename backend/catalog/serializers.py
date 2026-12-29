@@ -78,23 +78,49 @@ class ProductSerializer(serializers.ModelSerializer):
 
 
 class ProductCreateSerializer(serializers.ModelSerializer):
+    price = serializers.DecimalField(max_digits=12, decimal_places=2, write_only=True)
+    stock = serializers.IntegerField(write_only=True, default=0, min_value=0)
+    dealer_price = serializers.DecimalField(max_digits=12, decimal_places=2, write_only=True, required=False, allow_null=True)
+
     class Meta:
         model = Product
         fields = [
             "category", "subcategory", "brand", "sku", "model_number",
             "name", "description", "features", "warranty",
             "datasheet_url", "catalogue_pdf",
+            "price", "stock", "dealer_price",
         ]
+
+    def validate_images(self, files):
+        from PIL import Image
+        from io import BytesIO
+        if len(files) > 5:
+            raise serializers.ValidationError("Maximum 5 images per product.")
+        for f in files:
+            if f.size > 5 * 1024 * 1024:
+                raise serializers.ValidationError("Image exceeds 5 MB.")
+            try:
+                Image.open(BytesIO(f.read())).verify()
+                f.seek(0)
+            except Exception:
+                raise serializers.ValidationError("Invalid image file.")
+        return files
 
 
 class WishlistSerializer(serializers.ModelSerializer):
     product_name = serializers.CharField(source="product.name", read_only=True)
+    product_slug = serializers.CharField(source="product.slug", read_only=True)
+    product_image = serializers.SerializerMethodField()
 
     class Meta:
         from .models import Wishlist
         model = Wishlist
-        fields = ["id", "product", "product_name", "created_at"]
+        fields = ["id", "product", "product_name", "product_slug", "product_image", "created_at"]
         read_only_fields = ["id", "created_at"]
+
+    def get_product_image(self, obj):
+        first = obj.product.images.first()
+        return first.image if first else None
 
 
 class ReviewSerializer(serializers.ModelSerializer):

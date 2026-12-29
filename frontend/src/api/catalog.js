@@ -7,10 +7,23 @@ export const fetchProducts = (params = {}) =>
   axios.get(`${API}/catalog/products/`, { params });
 export const fetchProduct = (slug) =>
   axios.get(`${API}/catalog/products/${slug}/`);
-export const createProduct = (data, token) =>
-  axios.post(`${API}/catalog/products/create/`, data, {
-    headers: { Authorization: `Bearer ${token}` },
+export const createProduct = (data, token) => {
+  const fd = new FormData();
+  Object.entries(data).forEach(([k, v]) => {
+    if (v === "" || v === undefined || v === null) return;
+    if (k === "images") {
+      Array.from(v || []).forEach((f) => fd.append("images", f));
+    } else {
+      fd.append(k, v);
+    }
   });
+  return axios.post(`${API}/catalog/products/create/`, fd, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "multipart/form-data",
+    },
+  });
+};
 export const moderateProduct = (pk, status, token) =>
   axios.patch(`${API}/catalog/products/${pk}/moderate/`, { status }, {
     headers: { Authorization: `Bearer ${token}` },
