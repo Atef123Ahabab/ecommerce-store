@@ -271,7 +271,24 @@ def retrieve(query: str, top_k: int = 5) -> List[Dict[str, Any]]:
                         "ref_id": chunk.document_id,
                     })
 
-            # Sort by score descending and take top_k
+                        # knowledge keyword fallback (AIKnowledge direct query)
+            try:
+                for k in AIKnowledge.objects.all()[:200]:
+                    text = f"{k.title}\n{k.body or ''}"
+                    score = 0.0
+                    if query.lower() in text.lower():
+                        score = 0.6
+                    if score > 0:
+                        scored.append({
+                            "source": k.title,
+                            "content": text[:800],
+                            "score": score,
+                            "ref_id": k.pk,
+                        })
+            except Exception:
+                pass
+
+# Sort by score descending and take top_k
             scored.sort(key=lambda x: x["score"], reverse=True)
             return scored[:top_k]
 
