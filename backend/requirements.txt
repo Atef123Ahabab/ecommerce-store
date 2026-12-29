@@ -18,5 +18,4 @@ Pillow>=10,<14
 celery==5.4.0
 redis==5.2.1
 pgvector==0.3.6
-google-genai>=1.0,<2
 google-generativeai==0.8.3
