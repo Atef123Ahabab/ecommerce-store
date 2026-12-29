@@ -58,9 +58,7 @@ INSTALLED_APPS = [
     'organizations',
     'billing',
     'catalog',
-    'ai',
-    'dealers',
-]
+    'dealers',]
 
 SITE_ID = 1
 
@@ -258,3 +256,9 @@ SIMPLE_JWT = {
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
+
+
+# local dev — run tasks inline without a broker
+CELERY_TASK_ALWAYS_EAGER = True
+CELERY_BROKER_URL = 'memory://'
+CELERY_RESULT_BACKEND = 'cache+memory://'

@@ -16,3 +16,27 @@ class Profile(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.role}"
+
+
+class RolePermission(models.Model):
+    role = models.CharField(max_length=32)
+    permission_code = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [("role", "permission_code")]
+
+    def __str__(self):
+        return f"{self.role} :: {self.permission_code}"
+
+
+class AuditLog(models.Model):
+    user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL)
+    action = models.CharField(max_length=64)
+    entity = models.CharField(max_length=64)
+    entity_id = models.CharField(max_length=64, blank=True)
+    detail = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.user_id or 'anon'} :: {self.action}"
