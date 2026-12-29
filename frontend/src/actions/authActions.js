@@ -31,21 +31,8 @@ export const login = async (username, password, login) => {
 };
 
 export const logout = async () => {
-    // Call backend to blacklist refresh token, then clear local session.
-    const { getRefresh, getToken, clearSession } = await import("../api/auth");
-    const refresh = getRefresh();
-    try {
-        if (refresh) {
-            await fetch(`${import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api"}/logout/`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${getToken()}`,
-                },
-                body: JSON.stringify({ refresh }),
-            });
-        }
-    } catch { /* network failure — still clear local session */ }
+    // Server-side logout is planned; client-side clear only.
+    const { clearSession } = await import("../api/auth");
     clearSession();
     return { success: true };
 };
