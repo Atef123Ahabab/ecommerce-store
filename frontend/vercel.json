@@ -1,5 +1,6 @@
 {
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/api/(.*)", "destination": "https://luxmate-backend.onrender.com/api/$1" },
+    { "source": "/((?!assets/).*)", "destination": "/index.html" }
   ]
 }
