@@ -11,9 +11,22 @@ import RequestQuoteIcon from "@mui/icons-material/RequestQuote";
 import DownloadIcon from "@mui/icons-material/Download";
 import { fetchProduct, fetchProducts } from "../api/catalog";
 import { isDealerRole } from "../api/auth";
+import AdminImageDropzone from "../components/AdminImageDropzone";
 import { Reveal } from "../components/motion/Reveal";
 import { GlowCard } from "../components/motion/GlowCard";
 import { tokens } from "../theme/tokens";
+
+const API_BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api";
+const BACKEND_ORIGIN = API_BASE.replace(/\/api$/, "");
+
+function imgUrl(src) {
+  if (!src) return "";
+  if (src.startsWith("http")) return src;
+  if (src.startsWith("/")) return BACKEND_ORIGIN + src;
+  // relative without leading slash, e.g. "catalogue/catalogue_page_5.jpg" or "media/..."
+  return `${BACKEND_ORIGIN}/media/${src}`;
+}
+
 
 const ProductDetail = () => {
   const { slug } = useParams();
@@ -49,7 +62,7 @@ const ProductDetail = () => {
         <Grid item xs={12} md={6}>
           {p.images?.length ? p.images.map((img, i) => (
             <Box key={i} sx={{ mb: 2, borderRadius: tokens.radii.lg, overflow: "hidden", background: "#F8FAFC" }}>
-              <img src={img.image} alt={img.alt_text || p.name}
+              <img src={imgUrl(img.image)} alt={img.alt_text || p.name}
                 style={{ width: "100%", display: "block", objectFit: "contain", maxHeight: 420 }} />
             </Box>
           )) : (
@@ -57,6 +70,7 @@ const ProductDetail = () => {
               <Typography color="text.secondary">No image available</Typography>
             </Box>
           )}
+          <AdminImageDropzone p={p} setP={setP} />
         </Grid>
 
         {/* Info */}
