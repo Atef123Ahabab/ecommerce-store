@@ -103,9 +103,9 @@ const NavBar = () => {
             <Stack direction="row" spacing={1} alignItems="center">
               <Button component={Link} to="/wishlist" color="inherit">Wishlist</Button>
           <Button component={Link} to="/catalog" sx={{ color: "#fff" }}>Catalog</Button>
-              <>{false && <Button component={Link} to="/dealer" sx={{ color: "#fff" }}>Dealer</Button>}
-              <>{false && <Button component={Link} to="/upload" sx={{ color: "#fff" }}>Upload</Button>}
-              <>{false && <Button component={Link} to="/admin" sx={{ color: "#fff" }}>Admin</Button>}
+              {isDealerRole() && <Button component={Link} to="/dealer" sx={{ color: "#fff" }}>Dealer</Button>}
+              {isDealerRole() && <Button component={Link} to="/upload" sx={{ color: "#fff" }}>Upload</Button>}
+              {getRole() === "ADMIN" && <Button component={Link} to="/admin" sx={{ color: "#fff" }}>Admin</Button>}
               <Button component={Link} to="/profile" sx={{ color: "#fff" }}>Profile</Button>
               <Button onClick={() => logoutUser(logout)} sx={{ color: tokens.colors.gold }}>Log Out</Button>
             </Stack>
