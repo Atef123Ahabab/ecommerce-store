@@ -2,11 +2,13 @@ from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
 
 class Command(BaseCommand):
+    help = "Reset ALL user passwords to 12345 for demonstration"
+
     def handle(self, *args, **options):
         U = get_user_model()
-        u, _ = U.objects.get_or_create(username="atefahabab")
-        u.set_password("admin12345")
-        u.is_staff = True
-        u.is_superuser = True
-        u.save()
-        self.stdout.write("PROD admin password reset OK")
+        count = 0
+        for u in U.objects.all():
+            u.set_password("12345")
+            u.save()
+            count += 1
+        self.stdout.write(self.style.SUCCESS(f"Reset {count} user passwords to 12345"))
