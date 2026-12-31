@@ -10,7 +10,7 @@ class IsAdmin(BasePermission):
         return (
             request.user.is_authenticated
             and hasattr(request.user, "profile")
-            and request.user.profile.role == "ADMIN"
+            and (getattr(request.user, "is_staff", False) or getattr(request.user, "is_superuser", False) or (getattr(request.user, "profile", None) and request.user.profile.role == "ADMIN"))
         )
 
 

@@ -10,6 +10,8 @@ class UserSerializer(serializers.ModelSerializer):
         fields = ["id", "username", "email", "is_staff", "role"]
 
     def get_role(self, obj):
+        if getattr(obj, "is_staff", False) or getattr(obj, "is_superuser", False):
+            return "ADMIN"
         profile = getattr(obj, "profile", None)
         return getattr(profile, "role", None)
 

@@ -35,3 +35,11 @@ backend/staticfiles/
 !backend/media/catalogue/**
 .vercel
 .env*
+
+# Local credentials / debug artifacts
+credentials.tex
+credentials.pdf
+credentials.aux
+credentials.log
+credentials.out
+frontend/src/main.jsx.bak

@@ -58,3 +58,5 @@ export const refreshToken = () =>
 export const loginApi = (username, password) => login(username, password);
 export const registerApi = (username, email, password) =>
   register({ username, email, password });
+
+export const isAdmin = () => getRole() === "ADMIN";
