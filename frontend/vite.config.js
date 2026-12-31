@@ -9,14 +9,6 @@ export default defineConfig({
         if (warning.code === "MODULE_LEVEL_DIRECTIVE") return;
         warn(warning);
       },
-      output: {
-        manualChunks: {
-          react: ["react", "react-dom", "react-router-dom"],
-          mui: ["@mui/material", "@mui/icons-material", "@emotion/react", "@emotion/styled"],
-          motion: ["framer-motion", "react-intersection-observer"],
-          charts: ["recharts"],
-        },
-      },
     },
   },
 });
