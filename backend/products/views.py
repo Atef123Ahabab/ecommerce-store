@@ -118,3 +118,58 @@ class PendingProductListView(generics.ListAPIView):
 
     def get_queryset(self):
         return Product.objects.filter(status="PENDING").order_by("-created_at")
+
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from rest_framework.permissions import IsAdminUser
+from rest_framework.parsers import MultiPartParser, FormParser
+from django.core.files.storage import default_storage
+
+class ProductImageUploadView(APIView):
+    permission_classes = [IsAdminUser]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request, product_id):
+        file = request.FILES.get("image")
+        if not file:
+            return Response({"error": "No image provided"}, status=status.HTTP_400_BAD_REQUEST)
+
+        allowed = {"image/png", "image/jpeg"}
+        name = (file.name or "").lower()
+        ext_ok = name.endswith(".png") or name.endswith(".jpg") or name.endswith(".jpeg")
+        if file.content_type not in allowed and not ext_ok:
+            return Response(
+                {"error": "Only PNG and JPG images are allowed."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        from catalog.models import Product, ProductImage
+        try:
+            product = Product.objects.get(pk=product_id)
+        except Product.DoesNotExist:
+            return Response({"error": "Product not found"}, status=status.HTTP_404_NOT_FOUND)
+
+        path = default_storage.save(f"products/{product_id}/{file.name}", file)
+        url = default_storage.url(path)
+
+        # Create the ProductImage row so it persists across reloads
+        img = ProductImage.objects.create(product=product, image=path)
+
+        return Response(
+            {"id": img.id, "url": url, "path": path},
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class ProductImageDeleteView(APIView):
+    permission_classes = [IsAdminUser]
+
+    def delete(self, request, product_id, image_id):
+        from catalog.models import ProductImage
+        try:
+            img = ProductImage.objects.get(pk=image_id, product_id=product_id)
+        except ProductImage.DoesNotExist:
+            return Response({"error": "Image not found"}, status=status.HTTP_404_NOT_FOUND)
+        img.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
