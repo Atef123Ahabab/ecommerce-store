@@ -14,8 +14,4 @@ function showError(err) {
 window.addEventListener("error", (e) => showError(e.error || e.message));
 window.addEventListener("unhandledrejection", (e) => showError(e.reason));
 
-try {
-  await import("./bootstrap.jsx");
-} catch (err) {
-  showError(err);
-}
+import("./bootstrap.jsx").catch(showError);
